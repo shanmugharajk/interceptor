@@ -1,4 +1,3 @@
-import { isAppOn } from '@/apps.ts'
 import { getAll } from '@/storage.ts'
 
 export type LoggedRequest = {
@@ -17,5 +16,5 @@ export function getRequests() {
 // Keeps one entry per API: calling the same method and URL again replaces it.
 export async function logRequest(request: LoggedRequest) {
   const { app, method, url } = request
-  if (await isAppOn()) await storage.setItem(`local:${KEY_PREFIX}${app} ${method} ${url}`, request)
+  await storage.setItem(`local:${KEY_PREFIX}${app} ${method} ${url}`, request)
 }

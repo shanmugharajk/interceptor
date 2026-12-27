@@ -10,4 +10,7 @@
   --color-track: light-dark(#d4d4d8, #3f3f46);
   --color-accent: light-dark(#5b45e0, #7c6af0);
   --color-error: light-dark(#c81e3a, #fb7185);
+  --color-success: light-dark(#15803d, #4ade80);
+  --color-warning: light-dark(#b45309, #fbbf24);
+  --color-info: light-dark(#1d4ed8, #7dabff);
 }
