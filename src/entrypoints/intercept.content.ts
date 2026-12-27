@@ -1,51 +1,41 @@
+import { BatchInterceptor } from '@mswjs/interceptors'
+import browserInterceptors from '@mswjs/interceptors/presets/browser'
+
 import type { CachedResponse } from '@/cache.ts'
 import { sendMessage } from '@/messages.ts'
 
-// Runs inside the page before the app's code. Repeat GET calls come from the cache; a successful write clears it.
+// Runs inside the page before the app's code. Repeat GET calls come from the cache; a write clears it.
 export default defineContentScript({
   matches: ['http://localhost/*'],
   world: 'MAIN',
   runAt: 'document_start',
   main() {
-    const realFetch = window.fetch
+    const interceptor = new BatchInterceptor({ name: 'interceptor', interceptors: browserInterceptors })
+    interceptor.apply()
 
-    window.fetch = async (input, init) => {
-      if (getMethod(input, init) !== 'GET') {
-        const response = await realFetch(input, init)
-        if (response.ok) await sendMessage('clearCache')
+    interceptor.on('request', async ({ request, controller }) => {
+      if (request.method !== 'GET') return sendMessage<void>('clearCache')
 
-        return response
-      }
+      const cached = await sendMessage<CachedResponse | undefined>('readCache', request.url)
+      if (cached) controller.respondWith(new Response(cached.body, cached))
+    })
 
-      const url = getUrl(input)
-      const cached = await sendMessage<CachedResponse | undefined>('readCache', url)
-      if (cached) return new Response(cached.body, cached)
-
-      const response = await realFetch(input, init)
-      if (!response.ok || !isJson(response)) return response
+    interceptor.on('response', async ({ request, response, responseType, initiator }) => {
+      if (request.method !== 'GET' || responseType === 'mock' || !response.ok) return
+      if (!response.headers.get('content-type')?.includes('json')) return
 
       await sendMessage('writeCache', {
-        url,
+        url: request.url,
         status: response.status,
         headers: Object.fromEntries(response.headers),
-        body: await response.clone().text(),
+        body: isJsonXhr(initiator) ? JSON.stringify(initiator.response) : await response.text(),
         savedAt: Date.now(),
       })
-
-      return response
-    }
+    })
   },
 })
 
-function getMethod(input: RequestInfo | URL, init?: RequestInit) {
-  const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
-  return method.toUpperCase()
-}
-
-function getUrl(input: RequestInfo | URL) {
-  return input instanceof Request ? input.url : new URL(input, document.baseURI).href
-}
-
-function isJson(response: Response) {
-  return response.headers.get('content-type')?.includes('json')
+// With responseType "json", the library gives us the text "[object Object]", so we take the data from the XHR itself.
+function isJsonXhr(initiator: unknown): initiator is XMLHttpRequest {
+  return initiator instanceof XMLHttpRequest && initiator.responseType === 'json'
 }
