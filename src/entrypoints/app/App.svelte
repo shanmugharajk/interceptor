@@ -149,13 +149,14 @@
         </label>
       </header>
 
-      <div class="overflow-y-auto">
+      <div class="@container overflow-y-auto">
         <table class="w-full table-fixed text-left">
           <thead class="sticky top-0 bg-card text-xs text-muted">
             <tr>
               <th class="w-24 py-2 pl-6 font-medium">Method</th>
               <th class="w-20 py-2 font-medium">Status</th>
               <th class="py-2 pr-6 font-medium">URL</th>
+              <th class="w-28 py-2 font-medium @max-2xl:hidden">Last called</th>
               <th class="w-52 py-2 pr-6 font-medium">Answer from</th>
             </tr>
           </thead>
@@ -165,6 +166,7 @@
                 <td class={['py-2.5 pl-6 font-medium', methodColors[request.method]]}>{request.method}</td>
                 <td class={['py-2.5', request.status >= 400 ? 'text-error' : 'text-muted']}>{request.status}</td>
                 <td class="truncate py-2.5 pr-6" title={request.url}>{shortUrl(request)}</td>
+                <td class="py-2.5 text-muted @max-2xl:hidden">{new Date(request.calledAt).toLocaleTimeString()}</td>
                 <td class="pr-6 font-sans">
                   <div class="flex items-center gap-3">
                     <div class="w-32">

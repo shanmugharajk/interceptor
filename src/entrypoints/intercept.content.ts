@@ -22,7 +22,7 @@ export default defineContentScript({
     })
 
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
-      sendMessage('logRequest', { ...getApi(request), status: response.status })
+      sendMessage('logRequest', { ...getApi(request), status: response.status, calledAt: Date.now() })
 
       // "mock" means we answered it ourselves.
       if (responseType === 'mock') return

@@ -3,6 +3,7 @@ import { storage } from '@/storage.ts'
 
 export type LoggedRequest = Api & {
   status: number
+  calledAt: number
 }
 
 const KEY_PREFIX = 'request '
