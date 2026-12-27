@@ -26,6 +26,7 @@ export default defineContentScript({
         status: response.status,
         headers: Object.fromEntries(response.headers),
         body: await response.clone().text(),
+        savedAt: Date.now(),
       })
 
       return response
