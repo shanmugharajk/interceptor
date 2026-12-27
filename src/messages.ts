@@ -1,4 +1,4 @@
-type MessageName = 'readCache' | 'writeCache' | 'clearCache' | 'logRequest'
+type MessageName = 'cache.read' | 'cache.write' | 'cache.removeAll' | 'logRequest'
 
 const TO_EXTENSION = 'interceptor:to-extension'
 const TO_PAGE = 'interceptor:to-page'
@@ -24,7 +24,7 @@ export function onMessage<Input>(name: MessageName, handler: (input: Input) => P
   window.addEventListener('message', async ({ data }) => {
     if (data?.label !== TO_EXTENSION || data.name !== name) return
 
-    // Always answer, or the app's call would wait forever. Fails when the extension was reloaded while this page was open.
+    // Always answer, or the app's call would wait forever. The handler fails when the extension was reloaded while this page was open.
     const answer = await handler(data.input).catch(() => undefined)
     window.postMessage({ label: TO_PAGE, id: data.id, answer })
   })

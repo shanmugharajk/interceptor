@@ -1,5 +1,5 @@
 import { addApp } from '@/apps.ts'
-import { clearCache, readCache, writeCache } from '@/cache.ts'
+import { cache } from '@/cache.ts'
 import { onMessage } from '@/messages.ts'
 import { logRequest } from '@/requests.ts'
 
@@ -10,9 +10,9 @@ export default defineContentScript({
   main() {
     addApp()
 
-    onMessage('readCache', readCache)
-    onMessage('writeCache', writeCache)
-    onMessage('clearCache', clearCache)
+    onMessage('cache.read', cache.read)
+    onMessage('cache.write', cache.write)
+    onMessage('cache.removeAll', cache.removeAll)
     onMessage('logRequest', logRequest)
   },
 })

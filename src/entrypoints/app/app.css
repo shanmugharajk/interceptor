@@ -1,5 +1,9 @@
 @import 'tailwindcss';
 
+/* The parts of a select: its open list and its arrow. */
+@custom-variant picker (&::picker(select));
+@custom-variant picker-icon (&::picker-icon);
+
 /* Each colour is a pair: light theme, dark theme. */
 @theme {
   --color-page: light-dark(#fafafa, #0c0c0e);
