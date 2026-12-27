@@ -1,4 +1,4 @@
-type MessageName = 'readCache' | 'writeCache' | 'clearCache'
+type MessageName = 'readCache' | 'writeCache' | 'clearCache' | 'logRequest'
 
 const TO_EXTENSION = 'interceptor:to-extension'
 const TO_PAGE = 'interceptor:to-page'

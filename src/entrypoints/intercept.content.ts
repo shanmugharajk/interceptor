@@ -21,6 +21,13 @@ export default defineContentScript({
     })
 
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
+      sendMessage('logRequest', {
+        app: location.origin,
+        method: request.method,
+        url: request.url,
+        status: response.status,
+      })
+
       if (request.method !== 'GET' || responseType === 'mock' || !response.ok) return
       if (!response.headers.get('content-type')?.includes('json')) return
 

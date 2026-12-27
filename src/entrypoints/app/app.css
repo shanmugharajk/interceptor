@@ -1,1 +1,13 @@
 @import 'tailwindcss';
+
+/* Each colour is a pair: light theme, dark theme. */
+@theme {
+  --color-page: light-dark(#fafafa, #0c0c0e);
+  --color-card: light-dark(#ffffff, #151518);
+  --color-line: light-dark(#e7e7ea, #26262b);
+  --color-text: light-dark(#18181b, #ededf0);
+  --color-muted: light-dark(#6b6b76, #9494a0);
+  --color-track: light-dark(#d4d4d8, #3f3f46);
+  --color-accent: light-dark(#5b45e0, #7c6af0);
+  --color-error: light-dark(#c81e3a, #fb7185);
+}

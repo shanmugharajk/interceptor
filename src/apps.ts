@@ -1,3 +1,5 @@
+import { getAll } from '@/storage.ts'
+
 export type App = {
   address: string
   isOn: boolean
@@ -6,10 +8,8 @@ export type App = {
 // Each app has its own key, so apps opened at the same moment can't overwrite each other.
 const KEY_PREFIX = 'app '
 
-export async function getApps() {
-  const keys = await browser.storage.local.getKeys()
-  const apps = await browser.storage.local.get<Record<string, App>>(keys.filter(key => key.startsWith(KEY_PREFIX)))
-  return Object.values(apps)
+export function getApps() {
+  return getAll<App>(KEY_PREFIX)
 }
 
 export async function saveApp(app: App) {
