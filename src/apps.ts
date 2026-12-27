@@ -8,8 +8,9 @@ export type App = {
 // Each app has its own key, so apps opened at the same moment can't overwrite each other.
 const KEY_PREFIX = 'app_'
 
-export async function getApps() {
-  return Object.values(await storage.getAll<App>(KEY_PREFIX))
+// Gets every app, by its key.
+export function getApps() {
+  return storage.getAll<App>(KEY_PREFIX)
 }
 
 export async function saveApp(app: App) {

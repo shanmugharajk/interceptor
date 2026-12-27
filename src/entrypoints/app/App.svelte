@@ -33,16 +33,15 @@
     'My response': 'your response',
   }
 
-  let apps = $state.raw<App[]>([])
+  let apps = $state.raw<Record<string, App>>({})
   let requests = $state.raw<LoggedRequest[]>([])
   let rules = $state.raw<Record<string, Rule>>({})
-  let selectedAddress = $state('')
+  let selectedAppKey = $state('')
   let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
   let toast = $state('')
   let toastTimer = 0
 
-  // Shows the first app until one is picked.
-  const selectedApp = $derived(apps.find(app => app.address === selectedAddress) ?? apps[0])
+  const selectedApp = $derived(apps[selectedAppKey])
   const appRequests = $derived(requests.filter(request => request.appAddress === selectedApp?.address))
 
   load()
@@ -54,10 +53,14 @@
     apps = await getApps()
     requests = await getRequests()
     rules = await getRules()
+
+    // Shows the first app until one is picked.
+    const [firstAppKey = ''] = Object.keys(apps)
+    selectedAppKey ||= firstAppKey
   }
 
-  function selectApp(app: App) {
-    selectedAddress = app.address
+  function selectApp(appKey: string) {
+    selectedAppKey = appKey
     drawer = undefined
   }
 
@@ -118,11 +121,11 @@
     <nav class="overflow-y-auto p-2">
       <h2 class="px-2 py-2 text-xs font-medium text-muted">Apps</h2>
 
-      {#each apps as app (app.address)}
+      {#each Object.entries(apps) as [appKey, app] (appKey)}
         <button
           class="flex w-full cursor-pointer items-center justify-between rounded-sm px-2 py-2 text-muted outline-accent hover:text-text focus-visible:outline-2 aria-current:bg-line/70 aria-current:text-text"
-          aria-current={app === selectedApp}
-          onclick={() => selectApp(app)}
+          aria-current={appKey === selectedAppKey}
+          onclick={() => selectApp(appKey)}
         >
           {app.address.replace('http://', '')}
           <span class={['text-xs', app.isOn ? 'text-success' : 'text-muted']}>{app.isOn ? 'On' : 'Off'}</span>
