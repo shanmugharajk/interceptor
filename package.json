@@ -12,12 +12,15 @@
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
     "check": "svelte-check --tsconfig ./tsconfig.json",
+    "fix": "oxlint --fix && oxfmt",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@tsconfig/svelte": "^5.0.8",
     "@wxt-dev/module-svelte": "^2.0.4",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "svelte": "^5.53.7",
     "svelte-check": "^4.4.4",
     "tailwindcss": "^4.3.5",

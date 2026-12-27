@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 120,
+  "semi": false,
+  "singleQuote": true,
+  "arrowParens": "avoid",
+  "svelte": true,
+  "sortImports": { "groups": [["builtin", "external"], "internal", ["sibling", "index"], "style"] },
+  "sortTailwindcss": { "stylesheet": "./src/entrypoints/app/app.css" },
+  "ignorePatterns": ["pnpm-lock.yaml"]
+}
