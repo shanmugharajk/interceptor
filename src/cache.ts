@@ -5,7 +5,7 @@ const EXPIRES_AFTER = 5 * 60 * 1000 // 5 minutes
 
 export type CachedResponse = Api & ApiResponse & { savedAt: number }
 
-const KEY_PREFIX = 'cache '
+const KEY_PREFIX = 'cache_'
 
 export const cache = {
   async read(api: Api) {
@@ -28,7 +28,7 @@ export const cache = {
 
   // Removes everything cached for one app, the current app by default.
   async removeAll(appAddress = location.origin) {
-    await storage.removeAll(`${KEY_PREFIX}${appAddress} `)
+    await storage.removeAll(`${KEY_PREFIX}${appAddress}_`)
   },
 }
 

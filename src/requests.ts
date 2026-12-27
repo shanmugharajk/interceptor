@@ -6,7 +6,7 @@ export type LoggedRequest = Api & {
   calledAt: number
 }
 
-const KEY_PREFIX = 'request '
+const KEY_PREFIX = 'request_'
 
 export async function getRequests() {
   return Object.values(await storage.getAll<LoggedRequest>(KEY_PREFIX))

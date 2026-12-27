@@ -15,7 +15,7 @@ export type Rule = Api & {
   myResponse?: MyResponse
 }
 
-const KEY_PREFIX = 'rule '
+const KEY_PREFIX = 'rule_'
 
 // Gets every rule, by its ruleKey.
 export function getRules() {

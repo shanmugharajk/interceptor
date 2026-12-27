@@ -27,5 +27,5 @@ export function shortUrl({ appAddress, url }: Api) {
 }
 
 export function apiKey({ appAddress, method, url }: Api) {
-  return `${appAddress} ${method} ${url}`
+  return `${appAddress}_${method}_${url}`
 }
