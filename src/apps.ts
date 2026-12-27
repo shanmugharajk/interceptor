@@ -1,4 +1,4 @@
-import { getAll } from '@/storage.ts'
+import { storage } from '@/storage.ts'
 
 export type App = {
   address: string
@@ -8,12 +8,12 @@ export type App = {
 // Each app has its own key, so apps opened at the same moment can't overwrite each other.
 const KEY_PREFIX = 'app '
 
-export function getApps() {
-  return getAll<App>(KEY_PREFIX)
+export async function getApps() {
+  return Object.values(await storage.getAll<App>(KEY_PREFIX))
 }
 
 export async function saveApp(app: App) {
-  await storage.setItem(`local:${KEY_PREFIX}${app.address}`, app)
+  await storage.set(appKey(app.address), app)
 }
 
 // Adds the current app the first time it is opened. New apps start off.
@@ -27,5 +27,9 @@ export async function isAppOn() {
 }
 
 function getCurrentApp() {
-  return storage.getItem<App>(`local:${KEY_PREFIX}${location.origin}`)
+  return storage.get<App>(appKey(location.origin))
+}
+
+function appKey(address: string) {
+  return `${KEY_PREFIX}${address}`
 }

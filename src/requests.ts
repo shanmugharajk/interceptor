@@ -1,4 +1,4 @@
-import { getAll } from '@/storage.ts'
+import { storage } from '@/storage.ts'
 
 export type LoggedRequest = {
   app: string
@@ -9,12 +9,12 @@ export type LoggedRequest = {
 
 const KEY_PREFIX = 'request '
 
-export function getRequests() {
-  return getAll<LoggedRequest>(KEY_PREFIX)
+export async function getRequests() {
+  return Object.values(await storage.getAll<LoggedRequest>(KEY_PREFIX))
 }
 
 // Keeps one entry per API: calling the same method and URL again replaces it.
 export async function logRequest(request: LoggedRequest) {
   const { app, method, url } = request
-  await storage.setItem(`local:${KEY_PREFIX}${app} ${method} ${url}`, request)
+  await storage.set(`${KEY_PREFIX}${app} ${method} ${url}`, request)
 }

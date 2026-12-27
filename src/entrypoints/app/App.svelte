@@ -2,6 +2,7 @@
   import { type App, getApps, saveApp } from '@/apps.ts'
   import { clearCache } from '@/cache.ts'
   import { getRequests, type LoggedRequest } from '@/requests.ts'
+  import { storage } from '@/storage.ts'
 
   const methodColors: Record<string, string> = {
     GET: 'text-info',
@@ -22,7 +23,7 @@
   load()
 
   // Reloads the list whenever an app or request changes.
-  browser.storage.local.onChanged.addListener(load)
+  storage.onChange(load)
 
   async function load() {
     apps = await getApps()
