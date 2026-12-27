@@ -1,5 +1,5 @@
 <script lang="ts">
-  const { name, description } = browser.runtime.getManifest();
+  const { name, description } = browser.runtime.getManifest()
 </script>
 
 <main class="p-6 text-center font-sans text-lg">
