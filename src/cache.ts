@@ -17,9 +17,9 @@ export async function writeCache(response: CachedResponse) {
   await storage.setItem(cacheKey(response.url), response)
 }
 
-// "local:" tells WXT to use chrome.storage.local.
+// Each app has its own cache, so the key has the app's address too. "local:" tells WXT to use chrome.storage.local.
 function cacheKey(url: string) {
-  return `local:${url}` as const
+  return `local:${location.origin} ${url}` as const
 }
 
 function isExpired(response: CachedResponse) {

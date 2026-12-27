@@ -24,7 +24,8 @@ export function onMessage<Input>(name: MessageName, handler: (input: Input) => P
   window.addEventListener('message', async ({ data }) => {
     if (data?.label !== TO_EXTENSION || data.name !== name) return
 
-    const answer = await handler(data.input)
+    // Always answer, or the app's call would wait forever. Fails when the extension was reloaded while this page was open.
+    const answer = await handler(data.input).catch(() => undefined)
     window.postMessage({ label: TO_PAGE, id: data.id, answer })
   })
 }

@@ -1,9 +1,7 @@
 import type { CachedResponse } from '@/cache.ts'
 import { sendMessage } from '@/messages.ts'
 
-const TIME_API = 'http://localhost:4000/api/time'
-
-// Runs inside the page before the app's code. Repeat calls to the time API come from the cache; all other calls go out unchanged.
+// Runs inside the page before the app's code. Repeat GET calls come from the cache; all other calls go out unchanged.
 export default defineContentScript({
   matches: ['http://localhost/*'],
   world: 'MAIN',
@@ -12,14 +10,14 @@ export default defineContentScript({
     const realFetch = window.fetch
 
     window.fetch = async (input, init) => {
-      const url = input instanceof Request ? input.url : new URL(input, document.baseURI).href
+      if (getMethod(input, init) !== 'GET') return realFetch(input, init)
 
-      if (url !== TIME_API) return realFetch(input, init)
-
+      const url = getUrl(input)
       const cached = await sendMessage<CachedResponse | undefined>('readCache', url)
       if (cached) return new Response(cached.body, cached)
 
       const response = await realFetch(input, init)
+      if (!response.ok || !isJson(response)) return response
 
       await sendMessage('writeCache', {
         url,
@@ -33,3 +31,16 @@ export default defineContentScript({
     }
   },
 })
+
+function getMethod(input: RequestInfo | URL, init?: RequestInit) {
+  const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
+  return method.toUpperCase()
+}
+
+function getUrl(input: RequestInfo | URL) {
+  return input instanceof Request ? input.url : new URL(input, document.baseURI).href
+}
+
+function isJson(response: Response) {
+  return response.headers.get('content-type')?.includes('json')
+}
