@@ -2,8 +2,8 @@
   import { type Api, pickApi, shortUrl } from '@/api.ts'
   import { type App, getApps, saveApp } from '@/apps.ts'
   import { cache } from '@/cache.ts'
-  import AnswerSelect from '@/components/AnswerSelect.svelte'
   import ResponseDrawer from '@/components/ResponseDrawer.svelte'
+  import Select from '@/components/Select.svelte'
   import Toast from '@/components/Toast.svelte'
   import { formatJson } from '@/json.ts'
   import { getRequests, type LoggedRequest } from '@/requests.ts'
@@ -37,7 +37,7 @@
   let requests = $state.raw<LoggedRequest[]>([])
   let rules = $state.raw<Record<string, Rule>>({})
   let selectedAddress = $state('')
-  let editedResponse = $state.raw<MyResponse>()
+  let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
   let toast = $state('')
   let toastTimer = 0
 
@@ -58,36 +58,37 @@
 
   function selectApp(app: App) {
     selectedAddress = app.address
-    editedResponse = undefined
+    drawer = undefined
   }
 
   // Removes its cache too, so an app turned back on starts with fresh responses.
   async function toggleApp(app: App) {
     await saveApp({ ...app, isOn: !app.isOn })
     await cache.removeAll(app.address)
+    drawer = undefined
   }
 
   // A row being edited shows "My response" already, and goes back if the user cancels.
   function getRowAnswer(api: Api) {
-    if (editedResponse && ruleKey(editedResponse) === ruleKey(api)) return 'My response'
+    if (drawer && ruleKey(drawer.api) === ruleKey(api)) return 'My response'
     return getAnswer(rules[ruleKey(api)], api.method)
   }
 
   async function chooseAnswer(api: Api, answer: Answer) {
     if (answer === 'My response') await editResponse(api)
-    else await saveAnswer({ ...pickApi(api), answer, body: rules[ruleKey(api)]?.body })
+    else await saveAnswer({ ...pickApi(api), answer, myResponse: rules[ruleKey(api)]?.myResponse })
   }
 
   // Opens the drawer. Nothing changes until the user saves.
   async function editResponse(api: Api) {
-    const body = rules[ruleKey(api)]?.body ?? (await getStartingBody(api))
-    editedResponse = { ...pickApi(api), body }
+    const myResponse = rules[ruleKey(api)]?.myResponse ?? (await getStartingResponse(api))
+    drawer = { api: pickApi(api), myResponse }
   }
 
   // A new response starts as a copy of the last cached one, so you change only what you need.
-  async function getStartingBody(api: Api) {
+  async function getStartingResponse(api: Api) {
     const cached = await cache.readLast(api)
-    return formatJson(cached?.body ?? '') ?? '{}'
+    return { status: 200, delaySeconds: 0, body: formatJson(cached?.body ?? '') ?? '{}' }
   }
 
   // Removes the cached response too, so choosing the cache again starts with a fresh one.
@@ -95,7 +96,7 @@
     await saveRule(rule)
     await cache.remove(rule)
 
-    editedResponse = undefined
+    drawer = undefined
     showToast(`Using ${answerNames[rule.answer]} for ${shortUrl(rule)}`)
   }
 
@@ -166,13 +167,15 @@
                 <td class="truncate py-2.5 pr-6" title={request.url}>{shortUrl(request)}</td>
                 <td class="pr-6 font-sans">
                   <div class="flex items-center gap-3">
-                    <AnswerSelect
-                      label="Answer {request.method} {request.url} from"
-                      answer={getRowAnswer(request)}
-                      choices={getChoices(request.method)}
-                      disabled={!selectedApp.isOn}
-                      onchoose={answer => chooseAnswer(request, answer)}
-                    />
+                    <div class="w-32">
+                      <Select
+                        label="Answer {request.method} {request.url} from"
+                        value={getRowAnswer(request)}
+                        choices={getChoices(request.method)}
+                        disabled={!selectedApp.isOn}
+                        onchoose={answer => chooseAnswer(request, answer)}
+                      />
+                    </div>
                     {#if getRowAnswer(request) === 'My response'}
                       <button
                         class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
@@ -198,11 +201,12 @@
     {/if}
   </main>
 
-  {#if editedResponse}
+  {#if drawer}
     <ResponseDrawer
-      response={editedResponse}
-      onclose={() => (editedResponse = undefined)}
-      onsave={response => saveAnswer({ ...response, answer: 'My response' })}
+      api={drawer.api}
+      myResponse={drawer.myResponse}
+      onclose={() => (drawer = undefined)}
+      onsave={saveAnswer}
     />
   {/if}
 

@@ -3,13 +3,17 @@ import { storage } from '@/storage.ts'
 
 export type Answer = 'Cache' | 'Server' | 'My response'
 
-// The user's choice of who answers an API. The body is their own response, kept even while they use another answer.
-export type Rule = Api & {
-  answer: Answer
-  body?: string
+export type MyResponse = {
+  status: number
+  delaySeconds: number
+  body: string
 }
 
-export type MyResponse = Api & { body: string }
+// The user's choice of who answers an API. Their own response is kept even while they use another answer.
+export type Rule = Api & {
+  answer: Answer
+  myResponse?: MyResponse
+}
 
 const KEY_PREFIX = 'rule '
 

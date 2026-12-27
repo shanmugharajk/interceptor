@@ -11,6 +11,11 @@ export type ApiResponse = {
   body?: string
 }
 
+// Browsers don't allow a body in a 204 response.
+export function canHaveBody(status: number) {
+  return status !== 204
+}
+
 // Takes only the API's own fields from something bigger, such as a request.
 export function pickApi({ appAddress, method, url }: Api): Api {
   return { appAddress, method, url }

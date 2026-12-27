@@ -1,25 +1,35 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
 
-  import { shortUrl } from '@/api.ts'
+  import { type Api, canHaveBody, shortUrl } from '@/api.ts'
   import { formatJson } from '@/json.ts'
-  import type { MyResponse } from '@/rules.ts'
+  import type { MyResponse, Rule } from '@/rules.ts'
 
   import JsonEditor from './JsonEditor.svelte'
+  import Select from './Select.svelte'
 
   type Props = {
-    response: MyResponse
-    onsave: (response: MyResponse) => void
+    api: Api
+    myResponse: MyResponse
+    onsave: (rule: Rule) => void
     onclose: () => void
   }
 
-  const { response, onsave, onclose }: Props = $props()
+  const { api, myResponse, onsave, onclose }: Props = $props()
 
-  let draft = $derived(response.body)
+  const statuses = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503]
+  const delays = [0, 1, 2, 3, 5, 10, 30]
+
+  // What the user has changed so far. Starts over when another response is opened.
+  let status = $derived(myResponse.status)
+  let delaySeconds = $derived(myResponse.delaySeconds)
+  let body = $derived(myResponse.body)
+
   let editor = $state<JsonEditor>()
 
   // Empty while the JSON isn't valid.
-  const formatted = $derived(formatJson(draft))
+  const formatted = $derived(formatJson(body))
+  const canSave = $derived(formatted || !canHaveBody(status))
 
   // The editor uses Escape too, for example to close its search box. Then the drawer stays open.
   function closeOnEscape(event: KeyboardEvent) {
@@ -33,15 +43,15 @@
   <div class="flex h-full w-md flex-col">
     <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
       <h2 class="shrink-0 font-medium">My response</h2>
-      <span class="truncate font-mono text-xs text-muted" title={response.url}>
-        {response.method}
-        {shortUrl(response)}
+      <span class="truncate font-mono text-xs text-muted" title={api.url}>
+        {api.method}
+        {shortUrl(api)}
       </span>
       <button
         class="ml-auto shrink-0 cursor-pointer rounded-sm p-1.5 text-muted outline-accent hover:bg-line/50 hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
         title="Format JSON"
         aria-label="Format JSON"
-        disabled={!formatted}
+        disabled={!formatted || !editor}
         onclick={() => formatted && editor?.setText(formatted)}
       >
         <svg class="size-4 stroke-current stroke-[1.5]" viewBox="0 0 16 16" stroke-linecap="round" aria-hidden="true">
@@ -50,12 +60,34 @@
       </button>
     </header>
 
-    {#key response}
-      <JsonEditor bind:this={editor} bind:value={draft} />
-    {/key}
+    <div class="flex shrink-0 items-center gap-2 border-b border-line px-4 py-2 text-xs text-muted">
+      Status
+      <div class="w-20 text-text">
+        <Select label="Status" value={status} choices={statuses} onchoose={choice => (status = choice)} />
+      </div>
+
+      <span class="ml-4">Delay</span>
+      <div class="w-16 text-text">
+        <Select
+          label="Delay in seconds"
+          value={delaySeconds}
+          choices={delays}
+          onchoose={choice => (delaySeconds = choice)}
+        />
+      </div>
+      seconds
+    </div>
+
+    {#if canHaveBody(status)}
+      {#key myResponse}
+        <JsonEditor bind:this={editor} bind:value={body} />
+      {/key}
+    {:else}
+      <p class="grow p-4 text-muted">A {status} response has no body.</p>
+    {/if}
 
     <footer class="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
-      {#if !formatted}
+      {#if !canSave}
         <span class="mr-auto text-xs text-error">This is not valid JSON yet</span>
       {/if}
       <button
@@ -66,8 +98,8 @@
       </button>
       <button
         class="cursor-pointer rounded-sm bg-accent px-3 py-1.5 text-white outline-offset-2 outline-accent focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-        disabled={!formatted}
-        onclick={() => onsave({ ...response, body: draft })}
+        disabled={!canSave}
+        onclick={() => onsave({ ...api, answer: 'My response', myResponse: { status, delaySeconds, body } })}
       >
         Save
       </button>
