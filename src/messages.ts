@@ -1,10 +1,10 @@
-type MessageName = 'readCache' | 'writeCache'
+type MessageName = 'readCache' | 'writeCache' | 'clearCache'
 
 const TO_EXTENSION = 'interceptor:to-extension'
 const TO_PAGE = 'interceptor:to-page'
 
 // Used in the page: sends a message and waits for the answer.
-export function sendMessage<Answer>(name: MessageName, input: unknown) {
+export function sendMessage<Answer>(name: MessageName, input?: unknown) {
   const id = crypto.randomUUID()
 
   return new Promise<Answer>(resolve => {

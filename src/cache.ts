@@ -17,9 +17,20 @@ export async function writeCache(response: CachedResponse) {
   await storage.setItem(cacheKey(response.url), response)
 }
 
-// Each app has its own cache, so the key has the app's address too. "local:" tells WXT to use chrome.storage.local.
+// Clears only this app's cache; other apps keep theirs.
+export async function clearCache() {
+  const keys = await browser.storage.local.getKeys()
+  await browser.storage.local.remove(keys.filter(key => key.startsWith(appPrefix())))
+}
+
+// "local:" tells WXT to use chrome.storage.local.
 function cacheKey(url: string) {
-  return `local:${location.origin} ${url}` as const
+  return `local:${appPrefix()}${url}` as const
+}
+
+// Each app has its own cache, so its keys start with the app's address.
+function appPrefix() {
+  return `${location.origin} `
 }
 
 function isExpired(response: CachedResponse) {

@@ -1,7 +1,7 @@
 import type { CachedResponse } from '@/cache.ts'
 import { sendMessage } from '@/messages.ts'
 
-// Runs inside the page before the app's code. Repeat GET calls come from the cache; all other calls go out unchanged.
+// Runs inside the page before the app's code. Repeat GET calls come from the cache; a successful write clears it.
 export default defineContentScript({
   matches: ['http://localhost/*'],
   world: 'MAIN',
@@ -10,7 +10,12 @@ export default defineContentScript({
     const realFetch = window.fetch
 
     window.fetch = async (input, init) => {
-      if (getMethod(input, init) !== 'GET') return realFetch(input, init)
+      if (getMethod(input, init) !== 'GET') {
+        const response = await realFetch(input, init)
+        if (response.ok) await sendMessage('clearCache')
+
+        return response
+      }
 
       const url = getUrl(input)
       const cached = await sendMessage<CachedResponse | undefined>('readCache', url)
