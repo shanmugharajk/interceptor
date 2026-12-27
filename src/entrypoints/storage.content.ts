@@ -2,6 +2,7 @@ import { addApp } from '@/apps.ts'
 import { cache } from '@/cache.ts'
 import { onMessage } from '@/messages.ts'
 import { logRequest } from '@/requests.ts'
+import { cacheResponse, getSavedResponse } from '@/responses.ts'
 
 // Runs beside the page, where Chrome storage is available. Answers the page's messages.
 export default defineContentScript({
@@ -10,9 +11,9 @@ export default defineContentScript({
   main() {
     addApp()
 
-    onMessage('cache.read', cache.read)
-    onMessage('cache.write', cache.write)
-    onMessage('cache.removeAll', cache.removeAll)
+    onMessage('getSavedResponse', getSavedResponse)
+    onMessage('cacheResponse', cacheResponse)
+    onMessage('clearCache', cache.removeAll)
     onMessage('logRequest', logRequest)
   },
 })

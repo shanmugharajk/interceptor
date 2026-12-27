@@ -1,29 +1,25 @@
-import { type Api, apiKey } from '@/api.ts'
-import { isAppOn } from '@/apps.ts'
-import { getAnswer, getRule } from '@/rules.ts'
+import { type Api, apiKey, type ApiResponse } from '@/api.ts'
 import { storage } from '@/storage.ts'
 
 const EXPIRES_AFTER = 5 * 60 * 1000 // 5 minutes
 
-export type CachedResponse = Api & {
-  status: number
-  headers: Record<string, string>
-  body: string
-  savedAt: number
-}
+export type CachedResponse = Api & ApiResponse & { savedAt: number }
 
 const KEY_PREFIX = 'cache '
 
 export const cache = {
   async read(api: Api) {
-    if (!(await usesCache(api))) return
-
-    const cached = await storage.get<CachedResponse>(cacheKey(api))
+    const cached = await cache.readLast(api)
     if (cached && !isExpired(cached)) return cached
   },
 
+  // Reads the last cached response, even if it has expired.
+  async readLast(api: Api) {
+    return storage.get<CachedResponse>(cacheKey(api))
+  },
+
   async write(response: CachedResponse) {
-    if (await usesCache(response)) await storage.set(cacheKey(response), response)
+    await storage.set(cacheKey(response), response)
   },
 
   async remove(api: Api) {
@@ -34,10 +30,6 @@ export const cache = {
   async removeAll(appAddress = location.origin) {
     await storage.removeAll(`${KEY_PREFIX}${appAddress} `)
   },
-}
-
-async function usesCache(api: Api) {
-  return (await isAppOn()) && getAnswer(await getRule(api), api.method) === 'Cache'
 }
 
 function cacheKey(api: Api) {

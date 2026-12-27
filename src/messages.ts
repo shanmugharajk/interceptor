@@ -1,4 +1,4 @@
-type MessageName = 'cache.read' | 'cache.write' | 'cache.removeAll' | 'logRequest'
+type MessageName = 'getSavedResponse' | 'cacheResponse' | 'clearCache' | 'logRequest'
 
 const TO_EXTENSION = 'interceptor:to-extension'
 const TO_PAGE = 'interceptor:to-page'

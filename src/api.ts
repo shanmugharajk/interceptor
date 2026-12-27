@@ -5,6 +5,22 @@ export type Api = {
   url: string
 }
 
+export type ApiResponse = {
+  status: number
+  headers: Record<string, string>
+  body?: string
+}
+
+// Takes only the API's own fields from something bigger, such as a request.
+export function pickApi({ appAddress, method, url }: Api): Api {
+  return { appAddress, method, url }
+}
+
+// The URL without the app's own address: /api/orders
+export function shortUrl({ appAddress, url }: Api) {
+  return url.replace(appAddress, '')
+}
+
 export function apiKey({ appAddress, method, url }: Api) {
   return `${appAddress} ${method} ${url}`
 }

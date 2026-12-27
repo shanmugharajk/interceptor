@@ -1,10 +1,15 @@
 import { type Api, apiKey } from '@/api.ts'
 import { storage } from '@/storage.ts'
 
-// The user's choice of who answers an API.
+export type Answer = 'Cache' | 'Server' | 'My response'
+
+// The user's choice of who answers an API. The body is their own response, kept even while they use another answer.
 export type Rule = Api & {
-  answer: 'Cache' | 'Server'
+  answer: Answer
+  body?: string
 }
+
+export type MyResponse = Api & { body: string }
 
 const KEY_PREFIX = 'rule '
 
@@ -22,8 +27,13 @@ export async function saveRule(rule: Rule) {
 }
 
 // Who answers an API: the user's choice, or the default. GETs default to the cache, the rest to the server.
-export function getAnswer(rule: Rule | undefined, method: string) {
+export function getAnswer(rule: Rule | undefined, method: string): Answer {
   return rule?.answer ?? (method === 'GET' ? 'Cache' : 'Server')
+}
+
+// Only GETs can be cached.
+export function getChoices(method: string): Answer[] {
+  return method === 'GET' ? ['Cache', 'Server', 'My response'] : ['Server', 'My response']
 }
 
 export function ruleKey(api: Api) {

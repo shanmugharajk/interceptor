@@ -1,11 +1,11 @@
 import { BatchInterceptor } from '@mswjs/interceptors'
 import browserInterceptors from '@mswjs/interceptors/presets/browser'
 
-import type { Api } from '@/api.ts'
-import type { CachedResponse } from '@/cache.ts'
+import type { Api, ApiResponse } from '@/api.ts'
 import { sendMessage } from '@/messages.ts'
 
-// Runs inside the page before the app's code. Logs every call, answers repeat GETs from the cache, and clears it on a write.
+// Runs inside the page before the app's code. Logs every call and answers it when we have a response.
+// A write that goes to the server clears the cache.
 export default defineContentScript({
   matches: ['http://localhost/*'],
   world: 'MAIN',
@@ -15,23 +15,23 @@ export default defineContentScript({
     interceptor.apply()
 
     interceptor.on('request', async ({ request, controller }) => {
-      if (request.method !== 'GET') return sendMessage<void>('cache.removeAll')
+      const response = await sendMessage<ApiResponse | undefined>('getSavedResponse', getApi(request))
+      if (response) return controller.respondWith(new Response(response.body, response))
 
-      const cached = await sendMessage<CachedResponse | undefined>('cache.read', getApi(request))
-      if (cached) controller.respondWith(new Response(cached.body, cached))
+      if (request.method !== 'GET') await sendMessage('clearCache')
     })
 
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
       sendMessage('logRequest', { ...getApi(request), status: response.status })
 
-      // "mock" means it already came from the cache.
+      // "mock" means we answered it ourselves.
       if (responseType === 'mock') return
 
       // Only successful JSON is cached, so an error is never repeated from the cache.
       if (!response.ok) return
       if (!response.headers.get('content-type')?.includes('json')) return
 
-      await sendMessage('cache.write', {
+      await sendMessage('cacheResponse', {
         ...getApi(request),
         status: response.status,
         headers: Object.fromEntries(response.headers),
