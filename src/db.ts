@@ -11,6 +11,10 @@ export const db = {
     await chromeStorage.set({ [key]: item })
   },
 
+  async delete(key: string) {
+    await chromeStorage.remove(key)
+  },
+
   // Gets every item whose key starts with the prefix, by key.
   async getAll<Item>(keyPrefix: string) {
     const keys = await chromeStorage.getKeys()

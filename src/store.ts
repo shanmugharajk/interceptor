@@ -114,10 +114,9 @@ export const store = {
     await saveRequest({ ...request, isOn: true, isEdited: true, response })
   },
 
-  // Deletes the user's edited response. The next call goes to the server again.
-  async removeMyResponse(api: Api) {
-    const { status, calledAt } = await getRequest(api)
-    await saveRequest({ ...newRequest(api), status, calledAt })
+  // Forgets everything about the request. The next call goes to the server and adds it again.
+  async deleteRequest(api: Api) {
+    await db.delete(REQUEST_PREFIX + apiKey(api))
   },
 }
 
@@ -140,8 +139,7 @@ async function saveRequest(request: AppRequest) {
 }
 
 // GETs start on, the rest off.
-function newRequest({ appAddress, method, url }: Api): AppRequest {
-  const api = { appAddress, method, url }
+function newRequest(api: Api): AppRequest {
   return { ...api, status: 0, calledAt: 0, isOn: isGet(api), isEdited: false, savedAt: 0 }
 }
 

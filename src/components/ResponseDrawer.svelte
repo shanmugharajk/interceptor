@@ -12,11 +12,11 @@
     request: AppRequest
     myResponse: MyResponse
     onsave: (request: AppRequest, myResponse: MyResponse) => void
-    onremove: (request: AppRequest) => void
+    ondelete: (request: AppRequest) => void
     onclose: () => void
   }
 
-  const { request, myResponse, onsave, onremove, onclose }: Props = $props()
+  const { request, myResponse, onsave, ondelete, onclose }: Props = $props()
 
   const statuses = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503]
   const delays = [0, 1, 2, 3, 5, 10, 30]
@@ -88,14 +88,12 @@
     {/if}
 
     <footer class="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
-      {#if request.isEdited}
-        <button
-          class="mr-auto cursor-pointer text-xs text-muted outline-accent hover:text-error focus-visible:outline-2"
-          onclick={() => onremove(request)}
-        >
-          Remove my response
-        </button>
-      {/if}
+      <button
+        class="mr-auto cursor-pointer text-xs text-muted outline-accent hover:text-error focus-visible:outline-2"
+        onclick={() => ondelete(request)}
+      >
+        Delete
+      </button>
       {#if !canSave}
         <span class="text-xs text-error">Not valid JSON</span>
       {/if}

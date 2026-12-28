@@ -67,10 +67,10 @@
     showToast(`Saved your response for ${shortUrl(request)}`)
   }
 
-  async function removeMyResponse(request: AppRequest) {
-    await store.removeMyResponse(request)
+  async function deleteRequest(request: AppRequest) {
+    await store.deleteRequest(request)
     closeDrawer()
-    showToast(`Removed your response for ${shortUrl(request)}`)
+    showToast(`Deleted ${shortUrl(request)}`)
   }
 
   function showToast(message: string) {
@@ -181,7 +181,7 @@
       request={drawer.request}
       myResponse={drawer.myResponse}
       onsave={saveMyResponse}
-      onremove={removeMyResponse}
+      ondelete={deleteRequest}
       onclose={closeDrawer}
     />
   {/if}
