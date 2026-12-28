@@ -84,6 +84,36 @@ test('an app switched off and on starts fresh, but keeps the edits', async () =>
   expect(await getSavedBody(postOrders)).toBe('my response')
 })
 
+test('with the app off, only the request the user turned on is cached', async () => {
+  await startCall('10:01', getOrders)
+  await startCall('10:01', getUsers)
+  await toggleApp()
+  await store.toggleRequest(getUsers)
+
+  const newRequest = { ...getOrders, url: `${appAddress}/new` }
+  for (const api of [getOrders, getUsers, newRequest]) {
+    const calledAt = await startCall('10:02', api)
+    await answerCall('10:02', api, calledAt, 'answer')
+  }
+
+  expect(await getSavedBody(getUsers)).toBe('answer')
+  expect(await getSavedBody(getOrders)).toBeUndefined()
+  expect(await getSavedBody(newRequest)).toBeUndefined()
+  expect(await getChangedRequests()).toEqual(['GET /users'])
+})
+
+test('turning the app on turns on every request that has something to answer', async () => {
+  await startCall('10:01', getOrders)
+  await startCall('10:01', postOrders)
+  await store.toggleRequest(getOrders)
+  await toggleApp()
+  await toggleApp()
+
+  const requests = await store.getRequests()
+  const onMethods = requests.filter(request => request.isOn).map(request => request.method)
+  expect(onMethods).toEqual(['GET'])
+})
+
 test('only edited requests and switched off GETs count as changed by the user', async () => {
   await startCall('10:01', getOrders)
   await startCall('10:01', postOrders)
@@ -99,9 +129,15 @@ function setClock(time: string) {
   vi.setSystemTime(`2026-01-01T${time}`)
 }
 
-async function toggleApp() {
+async function getApp() {
   const [app] = Object.values(await store.getApps())
-  if (app) await store.toggleApp(app)
+  if (!app) throw new Error('The app is missing')
+
+  return app
+}
+
+async function toggleApp() {
+  await store.toggleApp(await getApp())
 }
 
 // Does what a POST does when it reaches the server.
@@ -132,8 +168,9 @@ async function getSavedBody(api: Api) {
 }
 
 async function getChangedRequests() {
+  const app = await getApp()
   const requests = await store.getRequests()
-  const changedRequests = requests.filter(request => store.isChangedByUser(request))
+  const changedRequests = requests.filter(request => store.isChangedByUser(request, app))
 
   return changedRequests.map(({ method, url }) => `${method} ${url.replace(appAddress, '')}`)
 }

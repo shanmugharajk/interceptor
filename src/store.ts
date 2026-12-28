@@ -6,6 +6,7 @@ const APP_PREFIX = 'app_'
 const REQUEST_PREFIX = 'request_'
 const CACHE_MINUTES_KEY = 'cacheMinutes'
 
+// New GET requests start with the same switch as the app.
 // clearedAt is when the app's cache was last cleared, for example by a POST.
 export type App = {
   address: string
@@ -51,9 +52,18 @@ export const store = {
     if (!(await getApp(address))) await saveApp({ address, isOn: false, clearedAt: 0 })
   },
 
+  // Turns the app and all its requests on or off. The user can still switch each request after that.
   // Clears its responses too, so an app turned back on starts fresh.
   async toggleApp(app: App) {
-    await saveApp({ ...app, isOn: !app.isOn, clearedAt: Date.now() })
+    const toggledApp = { ...app, isOn: !app.isOn, clearedAt: Date.now() }
+    const items: Record<string, App | AppRequest> = { [APP_PREFIX + app.address]: toggledApp }
+
+    for (const request of await store.getRequests()) {
+      if (request.appAddress !== app.address) continue
+      items[REQUEST_PREFIX + apiKey(request)] = { ...request, isOn: toggledApp.isOn && store.canTurnOn(request) }
+    }
+
+    await db.set(items)
   },
 
   // Makes the app's next calls go to the server. The user's own responses stay.
@@ -69,7 +79,7 @@ export const store = {
 
   // Applies to responses already saved too.
   async setCacheMinutes(cacheMinutes: number) {
-    await db.set(CACHE_MINUTES_KEY, cacheMinutes)
+    await db.set({ [CACHE_MINUTES_KEY]: cacheMinutes })
   },
 
   async getRequests() {
@@ -80,7 +90,7 @@ export const store = {
   async getResponse(api: Api) {
     const app = await getApp(api.appAddress)
     const request = await getRequest(api)
-    if (!app?.isOn || !request.isOn) return
+    if (!app || !request.isOn) return
 
     const cacheMinutes = await store.getCacheMinutes()
     if (request.isEdited || !isCacheExpired(request, app, cacheMinutes)) return request.response
@@ -94,9 +104,8 @@ export const store = {
 
   // Runs when the call is answered. Refreshes the cache if the response can be used again.
   async saveResponse(api: Api, calledAt: number, status: number, response?: ApiResponse) {
-    const app = await getApp(api.appAddress)
     const request = await getRequest(api)
-    const canCache = response && app?.isOn && request.isOn && !request.isEdited
+    const canCache = response && request.isOn && !request.isEdited
 
     const answeredRequest = { ...request, status }
 
@@ -141,11 +150,13 @@ export const store = {
     await saveRequest({ ...request, isOn: true, isEdited: true, response })
   },
 
-  // True when the user edited the response or turned the request off. Clear cache keeps these requests.
-  isChangedByUser(request: AppRequest) {
-    const isTurnedOffByUser = store.canTurnOn(request) && !request.isOn
+  // True when the user edited the response, or changed the switch of a GET.
+  // A GET starts with the same switch as its app, so a different one means the user changed it.
+  // Clear cache keeps these requests.
+  isChangedByUser(request: AppRequest, app: App) {
+    const isSwitchChanged = isGet(request) && request.isOn !== app.isOn
 
-    return request.isEdited || isTurnedOffByUser
+    return request.isEdited || isSwitchChanged
   },
 
   // Forgets everything about the requests. The next call to each goes to the server and adds it again.
@@ -161,20 +172,23 @@ function getApp(address: string) {
 }
 
 async function saveApp(app: App) {
-  await db.set(APP_PREFIX + app.address, app)
+  await db.set({ [APP_PREFIX + app.address]: app })
 }
 
 async function getRequest(api: Api) {
-  return (await db.get<AppRequest>(REQUEST_PREFIX + apiKey(api))) ?? newRequest(api)
+  return (await db.get<AppRequest>(REQUEST_PREFIX + apiKey(api))) ?? (await newRequest(api))
 }
 
 async function saveRequest(request: AppRequest) {
-  await db.set(REQUEST_PREFIX + apiKey(request), request)
+  await db.set({ [REQUEST_PREFIX + apiKey(request)]: request })
 }
 
-// A new GET request is switched on. Any other method is switched off until the user writes a response for it.
-function newRequest(api: Api): AppRequest {
-  return { ...api, status: 0, calledAt: 0, isOn: isGet(api), isEdited: false, refreshedAt: 0 }
+// A new GET request is on when its app is on. Any other method is off until the user writes a response for it.
+async function newRequest(api: Api): Promise<AppRequest> {
+  const app = await getApp(api.appAddress)
+  const isOn = isGet(api) && app?.isOn === true
+
+  return { ...api, status: 0, calledAt: 0, isOn, isEdited: false, refreshedAt: 0 }
 }
 
 function isGet({ method }: Api) {

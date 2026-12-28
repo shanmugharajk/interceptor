@@ -7,8 +7,9 @@ export const db = {
     return items[key]
   },
 
-  async set(key: string, item: unknown) {
-    await chromeStorage.set({ [key]: item })
+  // Saves the items by their keys, all at once.
+  async set(items: Record<string, unknown>) {
+    await chromeStorage.set(items)
   },
 
   async delete(keys: string[]) {

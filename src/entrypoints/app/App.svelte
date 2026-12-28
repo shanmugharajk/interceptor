@@ -27,7 +27,9 @@
 
   const selectedApp = $derived(apps[selectedAppKey])
   const appRequests = $derived(allRequests.filter(request => request.appAddress === selectedApp?.address))
-  const unchangedRequests = $derived(appRequests.filter(request => !store.isChangedByUser(request)))
+  const unchangedRequests = $derived(
+    appRequests.filter(request => selectedApp && !store.isChangedByUser(request, selectedApp)),
+  )
 
   load()
 
@@ -41,6 +43,14 @@
     // Shows the first app until one is picked.
     const [firstAppKey = ''] = Object.keys(apps)
     selectedAppKey ||= firstAppKey
+  }
+
+  // An app that is off can still have requests that the user turned on.
+  function getStatusText(app: App) {
+    if (app.isOn) return 'On'
+
+    const noOfRequestsOn = allRequests.filter(request => request.appAddress === app.address && request.isOn).length
+    return noOfRequestsOn ? `${noOfRequestsOn} on` : 'Off'
   }
 
   function selectApp(appKey: string) {
@@ -126,7 +136,9 @@
           onclick={() => selectApp(appKey)}
         >
           {app.address.replace('http://', '')}
-          <span class={['text-xs', app.isOn ? 'text-success' : 'text-muted']}>{app.isOn ? 'On' : 'Off'}</span>
+          <span class={['text-xs', getStatusText(app) === 'Off' ? 'text-muted' : 'text-success']}>
+            {getStatusText(app)}
+          </span>
         </button>
       {/each}
     </nav>
@@ -169,7 +181,7 @@
         </button>
 
         <label class="flex cursor-pointer items-center gap-3 text-muted">
-          {selectedApp.isOn ? 'On' : 'Off, all calls go to the server'}
+          {getStatusText(selectedApp)}
           <Switch
             label="Answer calls of {selectedApp.address}"
             isOn={selectedApp.isOn}
@@ -210,7 +222,7 @@
                     <Switch
                       label="Intercept {request.method} {request.url}"
                       isOn={request.isOn}
-                      disabled={!selectedApp.isOn || !store.canTurnOn(request)}
+                      disabled={!store.canTurnOn(request)}
                       ontoggle={() => toggleRequest(request)}
                     />
                     <button
