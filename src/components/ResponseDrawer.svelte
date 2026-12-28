@@ -84,6 +84,7 @@
             aria-label="URL"
             placeholder="/orders"
             bind:value={typedUrl}
+            {@attach input => input.focus()}
           />
         </div>
         {#if isInList}

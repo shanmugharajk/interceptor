@@ -28,7 +28,6 @@
         }),
       ],
     })
-    editor.focus()
 
     return () => editor.destroy()
   })
