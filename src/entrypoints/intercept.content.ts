@@ -40,8 +40,12 @@ export default defineContentScript({
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
       // "mock" means we answered it ourselves. Only successful JSON is saved, so an error is never repeated.
       const isJson = response.headers.get('content-type')?.includes('json')
-      const canSave = responseType !== 'mock' && response.ok && isJson
+      const isFromServer = responseType !== 'mock'
+      const canSave = isFromServer && response.ok && isJson
       const serverResponse = canSave ? await readResponse(response, initiator) : undefined
+
+      // Clears again, because a GET that ran during the write may have saved old data.
+      if (isFromServer && request.method !== 'GET') await sendMessage('clearResponses', location.origin)
 
       await sendMessage('saveResponse', getApi(request), response.status, serverResponse)
     })

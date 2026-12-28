@@ -91,8 +91,9 @@ export const store = {
     const request = await getRequest(api)
     const now = Date.now()
 
+    // Uses the time the call started. If the cache was cleared after that, the response may be old.
     const keepResponse = response && app?.isOn && request.isOn && !request.isEdited
-    const saved = keepResponse ? { response, savedAt: now } : {}
+    const saved = keepResponse ? { response, savedAt: request.calledAt } : {}
 
     await saveRequest({ ...request, status, calledAt: now, ...saved })
   },
