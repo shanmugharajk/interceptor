@@ -88,9 +88,14 @@ function timeOut(xhr: XMLHttpRequest, controller: RequestController) {
 }
 
 async function readResponse(response: Response, initiator: unknown): Promise<ApiResponse> {
+  // These describe the zipped body, but the browser has already unzipped it.
+  const headers = new Headers(response.headers)
+  headers.delete('content-encoding')
+  headers.delete('content-length')
+
   return {
     status: response.status,
-    headers: Object.fromEntries(response.headers),
+    headers: Object.fromEntries(headers),
     body: isJsonXhr(initiator) ? JSON.stringify(initiator.response) : await response.text(),
   }
 }

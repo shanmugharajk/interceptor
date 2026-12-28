@@ -135,7 +135,8 @@ export const store = {
   // Turns the request on too, so the response is used right away.
   async saveMyResponse(api: Api, myResponse: MyResponse) {
     const request = await getRequest(api)
-    const response = { ...myResponse, headers: { 'content-type': 'application/json' } }
+    const headers = request.response?.headers ?? { 'content-type': 'application/json' }
+    const response = { ...myResponse, headers }
 
     await saveRequest({ ...request, isOn: true, isEdited: true, response })
   },
