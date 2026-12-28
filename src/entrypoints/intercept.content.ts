@@ -14,9 +14,15 @@ export default defineContentScript({
     const interceptor = new BatchInterceptor({ name: 'interceptor', interceptors: browserInterceptors })
     interceptor.apply()
 
+    // When each call was made. We need it again when the answer comes.
+    const callTimes = new WeakMap<Request, number>()
+
     interceptor.on('request', async ({ request, controller, initiator }) => {
       const response = await sendMessage<ApiResponse | undefined>('getResponse', getApi(request))
-      await sendMessage('saveCall', getApi(request))
+
+      const calledAt = Date.now()
+      callTimes.set(request, calledAt)
+      await sendMessage('saveCall', getApi(request), calledAt)
 
       if (response) {
         const delay = (response.delaySeconds ?? 0) * 1000
@@ -48,7 +54,8 @@ export default defineContentScript({
       const canSave = isFromServer && response.ok && isJson
       const serverResponse = canSave ? await readResponse(response, initiator) : undefined
 
-      await sendMessage('saveResponse', getApi(request), response.status, serverResponse)
+      const calledAt = callTimes.get(request)
+      await sendMessage('saveResponse', getApi(request), calledAt, response.status, serverResponse)
     })
   },
 })

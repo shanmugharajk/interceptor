@@ -87,13 +87,13 @@ export const store = {
   },
 
   // Runs when the app calls an API. Adds it to the list the first time.
-  async saveCall(api: Api) {
+  async saveCall(api: Api, calledAt: number) {
     const request = await getRequest(api)
-    await saveRequest({ ...request, status: 0, calledAt: Date.now() })
+    await saveRequest({ ...request, status: 0, calledAt })
   },
 
   // Runs when the call is answered. Refreshes the cache if the response can be used again.
-  async saveResponse(api: Api, status: number, response?: ApiResponse) {
+  async saveResponse(api: Api, calledAt: number, status: number, response?: ApiResponse) {
     const app = await getApp(api.appAddress)
     const request = await getRequest(api)
     const canCache = response && app?.isOn && request.isOn && !request.isEdited
@@ -104,7 +104,7 @@ export const store = {
     // If a POST clears the cache in between, this response may be old and is not used.
     if (canCache) {
       answeredRequest.response = response
-      answeredRequest.refreshedAt = request.calledAt
+      answeredRequest.refreshedAt = calledAt
     }
 
     await saveRequest(answeredRequest)
