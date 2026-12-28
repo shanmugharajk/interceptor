@@ -1,6 +1,7 @@
 <script lang="ts">
   import { type Api, shortUrl } from '@/api.ts'
   import ResponseDrawer from '@/components/ResponseDrawer.svelte'
+  import Select from '@/components/Select.svelte'
   import Switch from '@/components/Switch.svelte'
   import Toast from '@/components/Toast.svelte'
   import { type App, type AppRequest, type MyResponse, store } from '@/store.ts'
@@ -13,8 +14,11 @@
     DELETE: 'text-error',
   }
 
+  const cacheMinuteChoices = [1, 3, 5, 15, 30, 60]
+
   let apps = $state.raw<Record<string, App>>({})
   let allRequests = $state.raw<AppRequest[]>([])
+  let cacheMinutes = $state<number>()
   let selectedAppKey = $state('')
   let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
   let toast = $state('')
@@ -30,6 +34,7 @@
   async function load() {
     apps = await store.getApps()
     allRequests = await store.getRequests()
+    cacheMinutes = await store.getCacheMinutes()
 
     // Shows the first app until one is picked.
     const [firstAppKey = ''] = Object.keys(apps)
@@ -39,6 +44,11 @@
   function selectApp(appKey: string) {
     selectedAppKey = appKey
     closeDrawer()
+  }
+
+  async function setCacheMinutes(minutes: number) {
+    await store.setCacheMinutes(minutes)
+    showToast(`Responses are now cached for ${minutes} min`)
   }
 
   async function toggleRequest(request: AppRequest) {
@@ -89,7 +99,7 @@
       Interceptor
     </h1>
 
-    <nav class="overflow-y-auto p-2">
+    <nav class="grow overflow-y-auto p-2">
       <h2 class="px-2 py-2 text-xs font-medium text-muted">Apps</h2>
 
       {#each Object.entries(apps) as [appKey, app] (appKey)}
@@ -103,6 +113,21 @@
         </button>
       {/each}
     </nav>
+
+    {#if cacheMinutes}
+      <div class="flex shrink-0 items-center gap-2 border-t border-line px-4 py-3 text-muted">
+        Cache for
+        <div class="w-16 text-text">
+          <Select
+            label="Cache time in minutes"
+            value={cacheMinutes}
+            choices={cacheMinuteChoices}
+            onchoose={setCacheMinutes}
+          />
+        </div>
+        min
+      </div>
+    {/if}
   </aside>
 
   <main class="flex min-w-0 grow flex-col">

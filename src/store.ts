@@ -2,10 +2,9 @@ import { type Api, apiKey, type ApiResponse } from '@/api.ts'
 import { db } from '@/db.ts'
 import { formatJson } from '@/json.ts'
 
-const EXPIRES_AFTER = 5 * 60 * 1000 // 5 minutes
-
 const APP_PREFIX = 'app_'
 const REQUEST_PREFIX = 'request_'
+const CACHE_MINUTES_KEY = 'cacheMinutes'
 
 // Responses the server sent before clearedAt are not used any more.
 export type App = {
@@ -60,6 +59,16 @@ export const store = {
     if (app) await saveApp({ ...app, clearedAt: Date.now() })
   },
 
+  // Gets how long the server's responses are used, the same for all APIs. 3 minutes until the user picks.
+  async getCacheMinutes() {
+    return (await db.get<number>(CACHE_MINUTES_KEY)) ?? 3
+  },
+
+  // Applies to responses already saved too.
+  async setCacheMinutes(cacheMinutes: number) {
+    await db.set(CACHE_MINUTES_KEY, cacheMinutes)
+  },
+
   async getRequests() {
     return Object.values(await db.getAll<AppRequest>(REQUEST_PREFIX))
   },
@@ -70,7 +79,8 @@ export const store = {
     const request = await getRequest(api)
     if (!app?.isOn || !request.isOn) return
 
-    if (request.isEdited || isFresh(request, app)) return request.response
+    const cacheMinutes = await store.getCacheMinutes()
+    if (request.isEdited || isFresh(request, app, cacheMinutes)) return request.response
   },
 
   // Runs after every call. Saves its status, and the server's response if we can answer with it later.
@@ -148,6 +158,6 @@ function isGet({ method }: Api) {
   return method === 'GET'
 }
 
-function isFresh({ savedAt }: AppRequest, { clearedAt }: App) {
-  return savedAt > clearedAt && Date.now() - savedAt < EXPIRES_AFTER
+function isFresh({ savedAt }: AppRequest, { clearedAt }: App, cacheMinutes: number) {
+  return savedAt > clearedAt && Date.now() - savedAt < cacheMinutes * 60 * 1000
 }
