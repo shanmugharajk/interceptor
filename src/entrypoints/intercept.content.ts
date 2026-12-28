@@ -1,12 +1,11 @@
 import { BatchInterceptor, type RequestController } from '@mswjs/interceptors'
 import browserInterceptors from '@mswjs/interceptors/presets/browser'
 
-import type { Api } from '@/api.ts'
+import { type Api, type ApiResponse, canHaveBody } from '@/api.ts'
 import { sendMessage } from '@/messages.ts'
-import type { SavedResponse } from '@/responses.ts'
 
-// Runs inside the page before the app's code. Logs every call and answers it when we have a response.
-// A write that goes to the server clears the cache.
+// Runs inside the page before the app's code. Saves every call and answers it when we have a response.
+// A write that goes to the server clears the responses we saved from it.
 export default defineContentScript({
   matches: ['http://localhost/*'],
   world: 'MAIN',
@@ -16,7 +15,7 @@ export default defineContentScript({
     interceptor.apply()
 
     interceptor.on('request', async ({ request, controller, initiator }) => {
-      const response = await sendMessage<SavedResponse | undefined>('getSavedResponse', getApi(request))
+      const response = await sendMessage<ApiResponse | undefined>('getResponse', getApi(request))
       if (response) {
         const delay = (response.delaySeconds ?? 0) * 1000
 
@@ -28,29 +27,20 @@ export default defineContentScript({
         }
 
         await wait(delay)
-        return controller.respondWith(new Response(response.body, response))
+        const body = canHaveBody(response.status) ? response.body : undefined
+        return controller.respondWith(new Response(body, response))
       }
 
-      if (request.method !== 'GET') await sendMessage('clearCache')
+      if (request.method !== 'GET') await sendMessage('clearResponses', location.origin)
     })
 
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
-      sendMessage('logRequest', { ...getApi(request), status: response.status, calledAt: Date.now() })
+      // "mock" means we answered it ourselves. Only successful JSON is saved, so an error is never repeated.
+      const isJson = response.headers.get('content-type')?.includes('json')
+      const canSave = responseType !== 'mock' && response.ok && isJson
+      const serverResponse = canSave ? await readResponse(response, initiator) : undefined
 
-      // "mock" means we answered it ourselves.
-      if (responseType === 'mock') return
-
-      // Only successful JSON is cached, so an error is never repeated from the cache.
-      if (!response.ok) return
-      if (!response.headers.get('content-type')?.includes('json')) return
-
-      await sendMessage('cacheResponse', {
-        ...getApi(request),
-        status: response.status,
-        headers: Object.fromEntries(response.headers),
-        body: isJsonXhr(initiator) ? JSON.stringify(initiator.response) : await response.text(),
-        savedAt: Date.now(),
-      })
+      await sendMessage('saveResponse', getApi(request), response.status, serverResponse)
     })
   },
 })
@@ -75,6 +65,14 @@ function timeOut(xhr: XMLHttpRequest, controller: RequestController) {
 
   controller.errorWith(new Error('Timeout'))
   Reflect.deleteProperty(xhr, 'dispatchEvent')
+}
+
+async function readResponse(response: Response, initiator: unknown): Promise<ApiResponse> {
+  return {
+    status: response.status,
+    headers: Object.fromEntries(response.headers),
+    body: isJsonXhr(initiator) ? JSON.stringify(initiator.response) : await response.text(),
+  }
 }
 
 // With responseType "json", the library gives us the text "[object Object]", so we take the data from the XHR itself.

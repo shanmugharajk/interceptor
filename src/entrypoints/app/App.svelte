@@ -1,14 +1,9 @@
 <script lang="ts">
-  import { type Api, pickApi, shortUrl } from '@/api.ts'
-  import { type App, getApps, saveApp } from '@/apps.ts'
-  import { cache } from '@/cache.ts'
+  import { shortUrl } from '@/api.ts'
   import ResponseDrawer from '@/components/ResponseDrawer.svelte'
   import Switch from '@/components/Switch.svelte'
   import Toast from '@/components/Toast.svelte'
-  import { formatJson } from '@/json.ts'
-  import { getRequests, type LoggedRequest } from '@/requests.ts'
-  import { canCache, getDefaultRule, getRules, type MyResponse, type Rule, ruleKey, saveRule } from '@/rules.ts'
-  import { storage } from '@/storage.ts'
+  import { type App, type AppRequest, type MyResponse, store } from '@/store.ts'
 
   const methodColors: Record<string, string> = {
     GET: 'text-info',
@@ -19,10 +14,9 @@
   }
 
   let apps = $state.raw<Record<string, App>>({})
-  let requests = $state.raw<LoggedRequest[]>([])
-  let rules = $state.raw<Record<string, Rule>>({})
+  let requests = $state.raw<AppRequest[]>([])
   let selectedAppKey = $state('')
-  let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
+  let drawer = $state.raw<{ request: AppRequest; myResponse: MyResponse }>()
   let toast = $state('')
   let toastTimer = 0
 
@@ -31,13 +25,11 @@
 
   load()
 
-  // Reloads the list whenever an app, request or rule changes.
-  storage.onChange(load)
+  store.onChange(load)
 
   async function load() {
-    apps = await getApps()
-    requests = await getRequests()
-    rules = await getRules()
+    apps = await store.getApps()
+    requests = await store.getRequests()
 
     // Shows the first app until one is picked.
     const [firstAppKey = ''] = Object.keys(apps)
@@ -49,56 +41,36 @@
     closeDrawer()
   }
 
-  // Removes its cache too, so an app turned back on starts with fresh responses.
   async function toggleApp(app: App) {
-    await saveApp({ ...app, isOn: !app.isOn })
-    await cache.removeAll(app.address)
+    await store.toggleApp(app)
     closeDrawer()
   }
 
-  function toggleIntercept(api: Api) {
-    const rule = getLoadedRule(api)
-    changeRule({ ...rule, isOn: !rule.isOn })
+  async function toggleRequest(request: AppRequest) {
+    await store.toggleRequest(request)
+    closeDrawer()
+    showToast(`Turned ${request.isOn ? 'off' : 'on'} ${shortUrl(request)}`)
   }
 
-  // Shows the user's own response for editing. Nothing changes until they save.
-  async function openDrawer(api: Api) {
-    const myResponse = getLoadedRule(api).myResponse ?? (await getStartingResponse(api))
-    drawer = { api: pickApi(api), myResponse }
+  // Nothing changes until the user saves.
+  async function openDrawer(request: AppRequest) {
+    drawer = { request, myResponse: await store.getMyResponse(request) }
   }
 
   function closeDrawer() {
     drawer = undefined
   }
 
-  // A new response starts as a copy of the last cached one, so you change only what you need.
-  async function getStartingResponse(api: Api) {
-    const cached = await cache.readLast(api)
-    return { status: 200, delaySeconds: 0, body: formatJson(cached?.body ?? '') ?? '{}' }
-  }
-
-  // Removes the cached response too, so using the cache again starts with a fresh one.
-  async function changeRule(rule: Rule) {
-    await saveRule(rule)
-    await cache.remove(rule)
-
+  async function saveMyResponse(request: AppRequest, myResponse: MyResponse) {
+    await store.saveMyResponse(request, myResponse)
     closeDrawer()
-    showToast(`Using ${whoAnswers(rule)} for ${shortUrl(rule)}`)
+    showToast(`Saved your response for ${shortUrl(request)}`)
   }
 
-  // Only GETs have a cache. Other methods need the user's own response before they can be on.
-  function canTurnOn(rule: Rule) {
-    return canCache(rule) || rule.myResponse
-  }
-
-  // Looks in the rules already loaded for this screen.
-  function getLoadedRule(api: Api) {
-    return rules[ruleKey(api)] ?? getDefaultRule(api)
-  }
-
-  function whoAnswers(rule: Rule) {
-    if (!rule.isOn) return 'the server'
-    return rule.myResponse ? 'your response' : 'the cache'
+  async function removeMyResponse(request: AppRequest) {
+    await store.removeMyResponse(request)
+    closeDrawer()
+    showToast(`Removed your response for ${shortUrl(request)}`)
   }
 
   function showToast(message: string) {
@@ -167,7 +139,7 @@
                 <td class="py-2.5 pr-6">
                   <div class="flex items-center gap-2">
                     <span class="truncate" title={request.url}>{shortUrl(request)}</span>
-                    {#if getLoadedRule(request).myResponse}
+                    {#if request.isEdited}
                       <span class="shrink-0 font-sans text-accent">Edited</span>
                     {/if}
                   </div>
@@ -177,9 +149,9 @@
                   <div class="flex items-center gap-3">
                     <Switch
                       label="Intercept {request.method} {request.url}"
-                      isOn={getLoadedRule(request).isOn}
-                      disabled={!selectedApp.isOn || !canTurnOn(getLoadedRule(request))}
-                      ontoggle={() => toggleIntercept(request)}
+                      isOn={request.isOn}
+                      disabled={!selectedApp.isOn || !store.canTurnOn(request)}
+                      ontoggle={() => toggleRequest(request)}
                     />
                     <button
                       class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
@@ -206,11 +178,11 @@
 
   {#if drawer}
     <ResponseDrawer
-      api={drawer.api}
+      request={drawer.request}
       myResponse={drawer.myResponse}
-      hasSavedResponse={!!getLoadedRule(drawer.api).myResponse}
+      onsave={saveMyResponse}
+      onremove={removeMyResponse}
       onclose={closeDrawer}
-      onsave={changeRule}
     />
   {/if}
 

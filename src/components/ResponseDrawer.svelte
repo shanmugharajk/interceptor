@@ -1,22 +1,22 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
 
-  import { type Api, canHaveBody, shortUrl } from '@/api.ts'
+  import { canHaveBody, shortUrl } from '@/api.ts'
   import { formatJson } from '@/json.ts'
-  import { getDefaultRule, type MyResponse, type Rule } from '@/rules.ts'
+  import type { AppRequest, MyResponse } from '@/store.ts'
 
   import JsonEditor from './JsonEditor.svelte'
   import Select from './Select.svelte'
 
   type Props = {
-    api: Api
+    request: AppRequest
     myResponse: MyResponse
-    hasSavedResponse: boolean
-    onsave: (rule: Rule) => void
+    onsave: (request: AppRequest, myResponse: MyResponse) => void
+    onremove: (request: AppRequest) => void
     onclose: () => void
   }
 
-  const { api, myResponse, hasSavedResponse, onsave, onclose }: Props = $props()
+  const { request, myResponse, onsave, onremove, onclose }: Props = $props()
 
   const statuses = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503]
   const delays = [0, 1, 2, 3, 5, 10, 30]
@@ -44,9 +44,9 @@
   <div class="flex h-full w-md flex-col">
     <header class="flex h-14 shrink-0 items-center gap-2 border-b border-line px-4">
       <h2 class="shrink-0 font-medium">My response</h2>
-      <span class="truncate font-mono text-xs text-muted" title={api.url}>
-        {api.method}
-        {shortUrl(api)}
+      <span class="truncate font-mono text-xs text-muted" title={request.url}>
+        {request.method}
+        {shortUrl(request)}
       </span>
       <button
         class="ml-auto shrink-0 cursor-pointer rounded-sm p-1.5 text-muted outline-accent hover:bg-line/50 hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
@@ -88,10 +88,10 @@
     {/if}
 
     <footer class="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
-      {#if hasSavedResponse}
+      {#if request.isEdited}
         <button
           class="mr-auto cursor-pointer text-xs text-muted outline-accent hover:text-error focus-visible:outline-2"
-          onclick={() => onsave(getDefaultRule(api))}
+          onclick={() => onremove(request)}
         >
           Remove my response
         </button>
@@ -108,7 +108,7 @@
       <button
         class="cursor-pointer rounded-sm bg-accent px-3 py-1.5 text-white outline-offset-2 outline-accent focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
         disabled={!canSave}
-        onclick={() => onsave({ ...api, isOn: true, myResponse: { status, delaySeconds, body } })}
+        onclick={() => onsave(request, { status, delaySeconds, body })}
       >
         Save
       </button>
