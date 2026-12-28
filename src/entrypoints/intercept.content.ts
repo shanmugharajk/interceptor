@@ -31,6 +31,9 @@ export default defineContentScript({
         return controller.respondWith(new Response(body, response))
       }
 
+      // Shows the request in the list right away, even if the server is off.
+      await sendMessage('saveResponse', getApi(request), 0)
+
       if (request.method !== 'GET') await sendMessage('clearResponses', location.origin)
     })
 

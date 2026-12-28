@@ -13,7 +13,8 @@ export type App = {
   clearedAt: number
 }
 
-// One per API, with its last call. The status and calledAt are 0 until the first call.
+// One row in the list: an API and its last call.
+// The status is 0 when there is no answer yet.
 // The response is the server's, or the user's own when edited.
 export type AppRequest = Api & {
   status: number
@@ -83,7 +84,8 @@ export const store = {
     if (request.isEdited || isFresh(request, app, cacheMinutes)) return request.response
   },
 
-  // Runs after every call. Saves its status, and the server's response if we can answer with it later.
+  // Saves the last call of an API.
+  // The server's response is saved too, if we can use it for the next call.
   async saveResponse(api: Api, status: number, response?: ApiResponse) {
     const app = await getApp(api.appAddress)
     const request = await getRequest(api)
