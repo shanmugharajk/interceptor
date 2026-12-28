@@ -3,20 +3,11 @@
   import { type App, getApps, saveApp } from '@/apps.ts'
   import { cache } from '@/cache.ts'
   import ResponseDrawer from '@/components/ResponseDrawer.svelte'
-  import Select from '@/components/Select.svelte'
+  import Switch from '@/components/Switch.svelte'
   import Toast from '@/components/Toast.svelte'
   import { formatJson } from '@/json.ts'
   import { getRequests, type LoggedRequest } from '@/requests.ts'
-  import {
-    type Answer,
-    getAnswer,
-    getChoices,
-    getRules,
-    type MyResponse,
-    type Rule,
-    ruleKey,
-    saveRule,
-  } from '@/rules.ts'
+  import { canCache, getDefaultRule, getRules, type MyResponse, type Rule, ruleKey, saveRule } from '@/rules.ts'
   import { storage } from '@/storage.ts'
 
   const methodColors: Record<string, string> = {
@@ -25,12 +16,6 @@
     PUT: 'text-warning',
     PATCH: 'text-warning',
     DELETE: 'text-error',
-  }
-
-  const answerNames: Record<Answer, string> = {
-    Cache: 'the cache',
-    Server: 'the server',
-    'My response': 'your response',
   }
 
   let apps = $state.raw<Record<string, App>>({})
@@ -61,31 +46,29 @@
 
   function selectApp(appKey: string) {
     selectedAppKey = appKey
-    drawer = undefined
+    closeDrawer()
   }
 
   // Removes its cache too, so an app turned back on starts with fresh responses.
   async function toggleApp(app: App) {
     await saveApp({ ...app, isOn: !app.isOn })
     await cache.removeAll(app.address)
-    drawer = undefined
+    closeDrawer()
   }
 
-  // A row being edited shows "My response" already, and goes back if the user cancels.
-  function getRowAnswer(api: Api) {
-    if (drawer && ruleKey(drawer.api) === ruleKey(api)) return 'My response'
-    return getAnswer(rules[ruleKey(api)], api.method)
+  function toggleIntercept(api: Api) {
+    const rule = getLoadedRule(api)
+    changeRule({ ...rule, isOn: !rule.isOn })
   }
 
-  async function chooseAnswer(api: Api, answer: Answer) {
-    if (answer === 'My response') await editResponse(api)
-    else await saveAnswer({ ...pickApi(api), answer, myResponse: rules[ruleKey(api)]?.myResponse })
-  }
-
-  // Opens the drawer. Nothing changes until the user saves.
-  async function editResponse(api: Api) {
-    const myResponse = rules[ruleKey(api)]?.myResponse ?? (await getStartingResponse(api))
+  // Shows the user's own response for editing. Nothing changes until they save.
+  async function openDrawer(api: Api) {
+    const myResponse = getLoadedRule(api).myResponse ?? (await getStartingResponse(api))
     drawer = { api: pickApi(api), myResponse }
+  }
+
+  function closeDrawer() {
+    drawer = undefined
   }
 
   // A new response starts as a copy of the last cached one, so you change only what you need.
@@ -94,13 +77,28 @@
     return { status: 200, delaySeconds: 0, body: formatJson(cached?.body ?? '') ?? '{}' }
   }
 
-  // Removes the cached response too, so choosing the cache again starts with a fresh one.
-  async function saveAnswer(rule: Rule) {
+  // Removes the cached response too, so using the cache again starts with a fresh one.
+  async function changeRule(rule: Rule) {
     await saveRule(rule)
     await cache.remove(rule)
 
-    drawer = undefined
-    showToast(`Using ${answerNames[rule.answer]} for ${shortUrl(rule)}`)
+    closeDrawer()
+    showToast(`Using ${whoAnswers(rule)} for ${shortUrl(rule)}`)
+  }
+
+  // Only GETs have a cache. Other methods need the user's own response before they can be on.
+  function canTurnOn(rule: Rule) {
+    return canCache(rule) || rule.myResponse
+  }
+
+  // Looks in the rules already loaded for this screen.
+  function getLoadedRule(api: Api) {
+    return rules[ruleKey(api)] ?? getDefaultRule(api)
+  }
+
+  function whoAnswers(rule: Rule) {
+    if (!rule.isOn) return 'the server'
+    return rule.myResponse ? 'your response' : 'the cache'
   }
 
   function showToast(message: string) {
@@ -142,12 +140,10 @@
 
         <label class="flex cursor-pointer items-center gap-3 text-muted">
           {selectedApp.isOn ? 'On' : 'Off, all calls go to the server'}
-          <input
-            type="checkbox"
-            role="switch"
-            class="relative h-5 w-9 cursor-pointer appearance-none rounded-full bg-track outline-offset-2 outline-accent transition-colors before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-4 focus-visible:outline-2"
-            checked={selectedApp.isOn}
-            onchange={() => toggleApp(selectedApp)}
+          <Switch
+            label="Answer calls of {selectedApp.address}"
+            isOn={selectedApp.isOn}
+            ontoggle={() => toggleApp(selectedApp)}
           />
         </label>
       </header>
@@ -160,7 +156,7 @@
               <th class="w-20 py-2 font-medium">Status</th>
               <th class="py-2 pr-6 font-medium">URL</th>
               <th class="w-28 py-2 font-medium @max-2xl:hidden">Last called</th>
-              <th class="w-52 py-2 pr-6 font-medium">Answer from</th>
+              <th class="w-32 py-2 pr-6 font-medium">Intercept</th>
             </tr>
           </thead>
           <tbody class="font-mono text-xs">
@@ -168,28 +164,30 @@
               <tr class="border-b border-line hover:bg-card">
                 <td class={['py-2.5 pl-6 font-medium', methodColors[request.method]]}>{request.method}</td>
                 <td class={['py-2.5', request.status >= 400 ? 'text-error' : 'text-muted']}>{request.status}</td>
-                <td class="truncate py-2.5 pr-6" title={request.url}>{shortUrl(request)}</td>
+                <td class="py-2.5 pr-6">
+                  <div class="flex items-center gap-2">
+                    <span class="truncate" title={request.url}>{shortUrl(request)}</span>
+                    {#if getLoadedRule(request).myResponse}
+                      <span class="shrink-0 font-sans text-accent">Edited</span>
+                    {/if}
+                  </div>
+                </td>
                 <td class="py-2.5 text-muted @max-2xl:hidden">{new Date(request.calledAt).toLocaleTimeString()}</td>
                 <td class="pr-6 font-sans">
                   <div class="flex items-center gap-3">
-                    <div class="w-32">
-                      <Select
-                        label="Answer {request.method} {request.url} from"
-                        value={getRowAnswer(request)}
-                        choices={getChoices(request.method)}
-                        disabled={!selectedApp.isOn}
-                        onchoose={answer => chooseAnswer(request, answer)}
-                      />
-                    </div>
-                    {#if getRowAnswer(request) === 'My response'}
-                      <button
-                        class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-                        disabled={!selectedApp.isOn}
-                        onclick={() => editResponse(request)}
-                      >
-                        Edit
-                      </button>
-                    {/if}
+                    <Switch
+                      label="Intercept {request.method} {request.url}"
+                      isOn={getLoadedRule(request).isOn}
+                      disabled={!selectedApp.isOn || !canTurnOn(getLoadedRule(request))}
+                      ontoggle={() => toggleIntercept(request)}
+                    />
+                    <button
+                      class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
+                      disabled={!selectedApp.isOn}
+                      onclick={() => openDrawer(request)}
+                    >
+                      Edit
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -210,8 +208,9 @@
     <ResponseDrawer
       api={drawer.api}
       myResponse={drawer.myResponse}
-      onclose={() => (drawer = undefined)}
-      onsave={saveAnswer}
+      hasSavedResponse={!!getLoadedRule(drawer.api).myResponse}
+      onclose={closeDrawer}
+      onsave={changeRule}
     />
   {/if}
 

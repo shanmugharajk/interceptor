@@ -3,7 +3,7 @@
 
   import { type Api, canHaveBody, shortUrl } from '@/api.ts'
   import { formatJson } from '@/json.ts'
-  import type { MyResponse, Rule } from '@/rules.ts'
+  import { getDefaultRule, type MyResponse, type Rule } from '@/rules.ts'
 
   import JsonEditor from './JsonEditor.svelte'
   import Select from './Select.svelte'
@@ -11,11 +11,12 @@
   type Props = {
     api: Api
     myResponse: MyResponse
+    hasSavedResponse: boolean
     onsave: (rule: Rule) => void
     onclose: () => void
   }
 
-  const { api, myResponse, onsave, onclose }: Props = $props()
+  const { api, myResponse, hasSavedResponse, onsave, onclose }: Props = $props()
 
   const statuses = [200, 201, 204, 400, 401, 403, 404, 409, 422, 429, 500, 503]
   const delays = [0, 1, 2, 3, 5, 10, 30]
@@ -87,8 +88,16 @@
     {/if}
 
     <footer class="flex shrink-0 items-center justify-end gap-2 border-t border-line p-3">
+      {#if hasSavedResponse}
+        <button
+          class="mr-auto cursor-pointer text-xs text-muted outline-accent hover:text-error focus-visible:outline-2"
+          onclick={() => onsave(getDefaultRule(api))}
+        >
+          Remove my response
+        </button>
+      {/if}
       {#if !canSave}
-        <span class="mr-auto text-xs text-error">This is not valid JSON yet</span>
+        <span class="text-xs text-error">Not valid JSON</span>
       {/if}
       <button
         class="cursor-pointer rounded-sm border border-line px-3 py-1.5 outline-accent hover:bg-line/50 focus-visible:outline-2"
@@ -99,7 +108,7 @@
       <button
         class="cursor-pointer rounded-sm bg-accent px-3 py-1.5 text-white outline-offset-2 outline-accent focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
         disabled={!canSave}
-        onclick={() => onsave({ ...api, answer: 'My response', myResponse: { status, delaySeconds, body } })}
+        onclick={() => onsave({ ...api, isOn: true, myResponse: { status, delaySeconds, body } })}
       >
         Save
       </button>

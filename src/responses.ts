@@ -1,27 +1,28 @@
 import { type Api, type ApiResponse, canHaveBody } from '@/api.ts'
 import { isAppOn } from '@/apps.ts'
 import { cache, type CachedResponse } from '@/cache.ts'
-import { type Answer, getAnswer, getRule, type MyResponse, type Rule } from '@/rules.ts'
+import { getRule, type MyResponse } from '@/rules.ts'
 
 export type SavedResponse = ApiResponse & { delaySeconds?: number }
 
 // Gets the cached response or the user's own. Nothing means the call goes to the server.
 export async function getSavedResponse(api: Api): Promise<SavedResponse | undefined> {
-  const rule = await getRule(api)
-  const answer = await whoAnswers(rule, api.method)
+  const rule = await getActiveRule(api)
+  if (!rule) return
 
-  if (answer === 'Cache') return cache.read(api)
-  if (answer === 'My response' && rule?.myResponse) return toResponse(rule.myResponse)
+  return rule.myResponse ? toResponse(rule.myResponse) : cache.read(api)
 }
 
-// Caches a server response, unless the user chose not to use the cache.
+// Caches a server response, unless the API is off or has the user's own response.
 export async function cacheResponse(response: CachedResponse) {
-  const rule = await getRule(response)
-  if ((await whoAnswers(rule, response.method)) === 'Cache') await cache.write(response)
+  const rule = await getActiveRule(response)
+  if (rule && !rule.myResponse) await cache.write(response)
 }
 
-async function whoAnswers(rule: Rule | undefined, method: string): Promise<Answer> {
-  return (await isAppOn()) ? getAnswer(rule, method) : 'Server'
+// Gets the API's rule, or nothing when the API or its app is off.
+async function getActiveRule(api: Api) {
+  const rule = await getRule(api)
+  if (rule.isOn && (await isAppOn())) return rule
 }
 
 function toResponse({ status, delaySeconds, body }: MyResponse): SavedResponse {

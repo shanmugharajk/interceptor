@@ -1,7 +1,5 @@
-import { type Api, apiKey } from '@/api.ts'
+import { type Api, apiKey, pickApi } from '@/api.ts'
 import { storage } from '@/storage.ts'
-
-export type Answer = 'Cache' | 'Server' | 'My response'
 
 export type MyResponse = {
   status: number
@@ -9,35 +7,36 @@ export type MyResponse = {
   body: string
 }
 
-// The user's choice of who answers an API. Their own response is kept even while they use another answer.
+// On: the user's own response answers the API, or the cache if they have none. Off: the server answers.
+// Their own response is kept while the API is off.
 export type Rule = Api & {
-  answer: Answer
+  isOn: boolean
   myResponse?: MyResponse
 }
 
 const KEY_PREFIX = 'rule_'
 
-// Gets every rule, by its ruleKey.
+// Gets every saved rule, by its ruleKey.
 export function getRules() {
   return storage.getAll<Rule>(KEY_PREFIX)
 }
 
-export function getRule(api: Api) {
-  return storage.get<Rule>(ruleKey(api))
+export async function getRule(api: Api) {
+  return (await storage.get<Rule>(ruleKey(api))) ?? getDefaultRule(api)
 }
 
 export async function saveRule(rule: Rule) {
   await storage.set(ruleKey(rule), rule)
 }
 
-// Who answers an API: the user's choice, or the default. GETs default to the cache, the rest to the server.
-export function getAnswer(rule: Rule | undefined, method: string): Answer {
-  return rule?.answer ?? (method === 'GET' ? 'Cache' : 'Server')
+// GETs start on, the rest start off.
+export function getDefaultRule(api: Api): Rule {
+  return { ...pickApi(api), isOn: canCache(api) }
 }
 
 // Only GETs can be cached.
-export function getChoices(method: string): Answer[] {
-  return method === 'GET' ? ['Cache', 'Server', 'My response'] : ['Server', 'My response']
+export function canCache({ method }: Api) {
+  return method === 'GET'
 }
 
 export function ruleKey(api: Api) {
