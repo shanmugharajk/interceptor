@@ -43,7 +43,7 @@ export const store = {
     return db.getAll<App>(APP_PREFIX)
   },
 
-  // Adds an app the first time it is opened. New apps start off.
+  // Adds an app the first time it is opened. A new app is switched off until the user turns it on.
   async addApp(address: string) {
     if (!(await getApp(address))) await saveApp({ address, isOn: false, clearedAt: 0 })
   },
@@ -101,7 +101,7 @@ export const store = {
     await saveRequest({ ...request, isOn: !request.isOn, savedAt: 0 })
   },
 
-  // Only a GET can be answered with the server's last response. The rest need the user's own.
+  // A GET request can always be switched on. Any other method needs a response written by the user first.
   canTurnOn(request: AppRequest) {
     return isGet(request) || request.isEdited
   },
@@ -125,9 +125,16 @@ export const store = {
     await saveRequest({ ...request, isOn: true, isEdited: true, response })
   },
 
-  // Forgets everything about the request. The next call goes to the server and adds it again.
-  async deleteRequest(api: Api) {
-    await db.delete(REQUEST_PREFIX + apiKey(api))
+  // True when the user edited the response or turned the request off. Clear cache keeps these requests.
+  isChangedByUser(request: AppRequest) {
+    const isTurnedOffByUser = store.canTurnOn(request) && !request.isOn
+
+    return request.isEdited || isTurnedOffByUser
+  },
+
+  // Forgets everything about the requests. The next call to each goes to the server and adds it again.
+  async deleteRequests(apis: Api[]) {
+    await db.delete(apis.map(api => REQUEST_PREFIX + apiKey(api)))
   },
 }
 
@@ -149,7 +156,7 @@ async function saveRequest(request: AppRequest) {
   await db.set(REQUEST_PREFIX + apiKey(request), request)
 }
 
-// GETs start on, the rest off.
+// A new GET request is switched on. Any other method is switched off until the user writes a response for it.
 function newRequest(api: Api): AppRequest {
   return { ...api, status: 0, calledAt: 0, isOn: isGet(api), isEdited: false, savedAt: 0 }
 }

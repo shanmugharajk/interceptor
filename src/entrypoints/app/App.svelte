@@ -26,6 +26,7 @@
 
   const selectedApp = $derived(apps[selectedAppKey])
   const appRequests = $derived(allRequests.filter(request => request.appAddress === selectedApp?.address))
+  const unchangedRequests = $derived(appRequests.filter(request => !store.isChangedByUser(request)))
 
   load()
 
@@ -79,9 +80,18 @@
   }
 
   async function deleteRequest(api: Api) {
-    await store.deleteRequest(api)
+    await store.deleteRequests([api])
     closeDrawer()
     showToast(`Deleted ${shortUrl(api)}`)
+  }
+
+  // Requests the user changed stay in the list.
+  async function clearCache() {
+    const removedCount = unchangedRequests.length
+
+    await store.deleteRequests(unchangedRequests)
+    closeDrawer()
+    showToast(`Cache cleared, ${removedCount} removed from the list`)
   }
 
   function showToast(message: string) {
@@ -135,6 +145,14 @@
       <header class="flex h-14 shrink-0 items-center gap-3 border-b border-line px-6">
         <h2 class="text-base font-medium">{selectedApp.address.replace('http://', '')}</h2>
         <span class="grow text-xs text-muted">{appRequests.length} {appRequests.length === 1 ? 'API' : 'APIs'}</span>
+
+        <button
+          class="cursor-pointer rounded-sm border border-line px-3 py-1.5 outline-accent hover:bg-line/50 focus-visible:outline-2 disabled:pointer-events-none disabled:opacity-50"
+          disabled={!unchangedRequests.length}
+          onclick={clearCache}
+        >
+          Clear cache
+        </button>
 
         <button
           class="cursor-pointer rounded-sm border border-line px-3 py-1.5 outline-accent hover:bg-line/50 focus-visible:outline-2"
