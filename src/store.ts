@@ -14,7 +14,8 @@ export type App = {
   clearedAt: number
 }
 
-// One per API, with its last call. The response is the server's, or the user's own when edited.
+// One per API, with its last call. The status and calledAt are 0 until the first call.
+// The response is the server's, or the user's own when edited.
 export type AppRequest = Api & {
   status: number
   calledAt: number

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { shortUrl } from '@/api.ts'
+  import { type Api, shortUrl } from '@/api.ts'
   import ResponseDrawer from '@/components/ResponseDrawer.svelte'
   import Switch from '@/components/Switch.svelte'
   import Toast from '@/components/Toast.svelte'
@@ -14,14 +14,14 @@
   }
 
   let apps = $state.raw<Record<string, App>>({})
-  let requests = $state.raw<AppRequest[]>([])
+  let allRequests = $state.raw<AppRequest[]>([])
   let selectedAppKey = $state('')
-  let drawer = $state.raw<{ request: AppRequest; myResponse: MyResponse }>()
+  let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
   let toast = $state('')
   let toastTimer = 0
 
   const selectedApp = $derived(apps[selectedAppKey])
-  const appRequests = $derived(requests.filter(request => request.appAddress === selectedApp?.address))
+  const appRequests = $derived(allRequests.filter(request => request.appAddress === selectedApp?.address))
 
   load()
 
@@ -29,7 +29,7 @@
 
   async function load() {
     apps = await store.getApps()
-    requests = await store.getRequests()
+    allRequests = await store.getRequests()
 
     // Shows the first app until one is picked.
     const [firstAppKey = ''] = Object.keys(apps)
@@ -41,36 +41,37 @@
     closeDrawer()
   }
 
-  async function toggleApp(app: App) {
-    await store.toggleApp(app)
-    closeDrawer()
-  }
-
   async function toggleRequest(request: AppRequest) {
     await store.toggleRequest(request)
     closeDrawer()
     showToast(`Turned ${request.isOn ? 'off' : 'on'} ${shortUrl(request)}`)
   }
 
-  // Nothing changes until the user saves.
-  async function openDrawer(request: AppRequest) {
-    drawer = { request, myResponse: await store.getMyResponse(request) }
+  // Shows the API's response to edit. Nothing changes until the user saves.
+  async function openDrawer(api: Api) {
+    drawer = { api, myResponse: await store.getMyResponse(api) }
+  }
+
+  // Same drawer, but the user also picks the method and types the URL.
+  function openNewApiDrawer(app: App) {
+    const newApi = { appAddress: app.address, method: 'GET', url: '' }
+    openDrawer(newApi)
   }
 
   function closeDrawer() {
     drawer = undefined
   }
 
-  async function saveMyResponse(request: AppRequest, myResponse: MyResponse) {
-    await store.saveMyResponse(request, myResponse)
+  async function saveMyResponse(api: Api, myResponse: MyResponse) {
+    await store.saveMyResponse(api, myResponse)
     closeDrawer()
-    showToast(`Saved your response for ${shortUrl(request)}`)
+    showToast(`Saved your response for ${shortUrl(api)}`)
   }
 
-  async function deleteRequest(request: AppRequest) {
-    await store.deleteRequest(request)
+  async function deleteRequest(api: Api) {
+    await store.deleteRequest(api)
     closeDrawer()
-    showToast(`Deleted ${shortUrl(request)}`)
+    showToast(`Deleted ${shortUrl(api)}`)
   }
 
   function showToast(message: string) {
@@ -110,12 +111,19 @@
         <h2 class="text-base font-medium">{selectedApp.address.replace('http://', '')}</h2>
         <span class="grow text-xs text-muted">{appRequests.length} {appRequests.length === 1 ? 'API' : 'APIs'}</span>
 
+        <button
+          class="cursor-pointer rounded-sm border border-line px-3 py-1.5 outline-accent hover:bg-line/50 focus-visible:outline-2"
+          onclick={() => openNewApiDrawer(selectedApp)}
+        >
+          New API
+        </button>
+
         <label class="flex cursor-pointer items-center gap-3 text-muted">
           {selectedApp.isOn ? 'On' : 'Off, all calls go to the server'}
           <Switch
             label="Answer calls of {selectedApp.address}"
             isOn={selectedApp.isOn}
-            ontoggle={() => toggleApp(selectedApp)}
+            ontoggle={() => store.toggleApp(selectedApp)}
           />
         </label>
       </header>
@@ -135,7 +143,7 @@
             {#each appRequests as request (request.method + request.url)}
               <tr class="border-b border-line hover:bg-card">
                 <td class={['py-2.5 pl-6 font-medium', methodColors[request.method]]}>{request.method}</td>
-                <td class={['py-2.5', request.status >= 400 ? 'text-error' : 'text-muted']}>{request.status}</td>
+                <td class={['py-2.5', request.status >= 400 ? 'text-error' : 'text-muted']}>{request.status || '–'}</td>
                 <td class="py-2.5 pr-6">
                   <div class="flex items-center gap-2">
                     <span class="truncate" title={request.url}>{shortUrl(request)}</span>
@@ -144,7 +152,9 @@
                     {/if}
                   </div>
                 </td>
-                <td class="py-2.5 text-muted @max-2xl:hidden">{new Date(request.calledAt).toLocaleTimeString()}</td>
+                <td class="py-2.5 text-muted @max-2xl:hidden">
+                  {request.calledAt ? new Date(request.calledAt).toLocaleTimeString() : '–'}
+                </td>
                 <td class="pr-6 font-sans">
                   <div class="flex items-center gap-3">
                     <Switch
@@ -154,8 +164,7 @@
                       ontoggle={() => toggleRequest(request)}
                     />
                     <button
-                      class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2 disabled:cursor-default disabled:opacity-50"
-                      disabled={!selectedApp.isOn}
+                      class="cursor-pointer text-muted outline-accent hover:text-text focus-visible:outline-2"
                       onclick={() => openDrawer(request)}
                     >
                       Edit
@@ -178,7 +187,8 @@
 
   {#if drawer}
     <ResponseDrawer
-      request={drawer.request}
+      api={drawer.api}
+      {appRequests}
       myResponse={drawer.myResponse}
       onsave={saveMyResponse}
       ondelete={deleteRequest}
