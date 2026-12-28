@@ -40,7 +40,7 @@
   // Empty while the JSON isn't valid.
   const formatted = $derived(formatJson(body))
   const isBodyValid = $derived(formatted || !canHaveBody(status))
-  const canSave = $derived(editedApi.url && !isInList && isBodyValid)
+  const canSave = $derived(!isInList && isBodyValid)
 
   // The editor uses Escape too, for example to close its search box. Then the drawer stays open.
   function closeOnEscape(event: KeyboardEvent) {
@@ -82,7 +82,7 @@
           <input
             class="min-w-0 grow rounded-sm border border-line bg-card px-2 py-1 font-mono outline-accent placeholder:text-muted focus-visible:outline-1"
             aria-label="URL"
-            placeholder="/orders or http://localhost:8080/orders"
+            placeholder="/orders"
             bind:value={typedUrl}
           />
         </div>

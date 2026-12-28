@@ -22,6 +22,7 @@
   let selectedAppKey = $state('')
   let drawer = $state.raw<{ api: Api; myResponse: MyResponse }>()
   let toast = $state('')
+  let isToastError = $state(false)
   let toastTimer = 0
 
   const selectedApp = $derived(apps[selectedAppKey])
@@ -74,6 +75,11 @@
   }
 
   async function saveMyResponse(api: Api, myResponse: MyResponse) {
+    if (!api.url) {
+      showToast('Start the URL with / or http://', true)
+      return
+    }
+
     await store.saveMyResponse(api, myResponse)
     closeDrawer()
     showToast(`Saved your response for ${shortUrl(api)}`)
@@ -94,8 +100,9 @@
     showToast(`Cache cleared, ${removedCount} removed from the list`)
   }
 
-  function showToast(message: string) {
+  function showToast(message: string, isError = false) {
     toast = message
+    isToastError = isError
 
     clearTimeout(toastTimer)
     toastTimer = window.setTimeout(() => (toast = ''), 2000)
@@ -239,5 +246,5 @@
     />
   {/if}
 
-  <Toast message={toast} />
+  <Toast message={toast} isError={isToastError} />
 </div>

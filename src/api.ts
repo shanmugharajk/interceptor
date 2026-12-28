@@ -23,9 +23,11 @@ export function shortUrl({ appAddress, url }: Api) {
   return url.replace(appAddress, '')
 }
 
-// The full URL of what the user typed: /api/orders is on the app's own address. Empty when nothing is typed or it isn't valid.
+// The full URL of what the user typed. A path like /orders is on the app's own address.
+// Empty when it isn't a path or a full URL.
 export function fullUrl(appAddress: string, typedUrl: string) {
-  if (!typedUrl) return ''
+  const isPathOrFullUrl = ['/', 'http://', 'https://'].some(start => typedUrl.startsWith(start))
+  if (!isPathOrFullUrl) return ''
 
   return URL.parse(typedUrl, appAddress)?.href ?? ''
 }
