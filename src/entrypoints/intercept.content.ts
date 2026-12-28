@@ -16,6 +16,8 @@ export default defineContentScript({
 
     interceptor.on('request', async ({ request, controller, initiator }) => {
       const response = await sendMessage<ApiResponse | undefined>('getResponse', getApi(request))
+      await sendMessage('saveCall', getApi(request))
+
       if (response) {
         const delay = (response.delaySeconds ?? 0) * 1000
 
@@ -31,21 +33,20 @@ export default defineContentScript({
         return controller.respondWith(new Response(body, response))
       }
 
-      // Shows the request in the list right away, even if the server is off.
-      await sendMessage('saveResponse', getApi(request), 0)
-
-      if (request.method !== 'GET') await sendMessage('clearResponses', location.origin)
+      if (isWrite(request)) await sendMessage('clearResponses', location.origin)
     })
 
     interceptor.on('response', async ({ request, response, responseType, initiator }) => {
-      // "mock" means we answered it ourselves. Only successful JSON is saved, so an error is never repeated.
-      const isJson = response.headers.get('content-type')?.includes('json')
+      // "mock" means we answered it ourselves.
       const isFromServer = responseType !== 'mock'
+
+      // Clears again, because a GET that ran during the write may have put old data in the cache.
+      if (isFromServer && isWrite(request)) await sendMessage('clearResponses', location.origin)
+
+      // Only successful JSON is saved, so an error is never repeated.
+      const isJson = response.headers.get('content-type')?.includes('json')
       const canSave = isFromServer && response.ok && isJson
       const serverResponse = canSave ? await readResponse(response, initiator) : undefined
-
-      // Clears again, because a GET that ran during the write may have saved old data.
-      if (isFromServer && request.method !== 'GET') await sendMessage('clearResponses', location.origin)
 
       await sendMessage('saveResponse', getApi(request), response.status, serverResponse)
     })
@@ -54,6 +55,11 @@ export default defineContentScript({
 
 function getApi({ method, url }: Request): Api {
   return { appAddress: location.origin, method, url }
+}
+
+// A write can change data on the server. GET and HEAD only read it.
+function isWrite({ method }: Request) {
+  return method !== 'GET' && method !== 'HEAD'
 }
 
 function wait(milliseconds: number) {

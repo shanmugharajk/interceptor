@@ -6,7 +6,7 @@ const APP_PREFIX = 'app_'
 const REQUEST_PREFIX = 'request_'
 const CACHE_MINUTES_KEY = 'cacheMinutes'
 
-// Responses the server sent before clearedAt are not used any more.
+// clearedAt is when the app's cache was last cleared, for example by a POST.
 export type App = {
   address: string
   isOn: boolean
@@ -16,12 +16,14 @@ export type App = {
 // One row in the list: an API and its last call.
 // The status is 0 when there is no answer yet.
 // The response is the server's, or the user's own when edited.
+// calledAt is when the app last called it.
+// refreshedAt is when we last got the cached response from the server.
 export type AppRequest = Api & {
   status: number
   calledAt: number
   isOn: boolean
   isEdited: boolean
-  savedAt: number
+  refreshedAt: number
   response?: ApiResponse
 }
 
@@ -81,27 +83,37 @@ export const store = {
     if (!app?.isOn || !request.isOn) return
 
     const cacheMinutes = await store.getCacheMinutes()
-    if (request.isEdited || isFresh(request, app, cacheMinutes)) return request.response
+    if (request.isEdited || !isCacheExpired(request, app, cacheMinutes)) return request.response
   },
 
-  // Saves the last call of an API.
-  // The server's response is saved too, if we can use it for the next call.
+  // Runs when the app calls an API. Adds it to the list the first time.
+  async saveCall(api: Api) {
+    const request = await getRequest(api)
+    await saveRequest({ ...request, status: 0, calledAt: Date.now() })
+  },
+
+  // Runs when the call is answered. Refreshes the cache if the response can be used again.
   async saveResponse(api: Api, status: number, response?: ApiResponse) {
     const app = await getApp(api.appAddress)
     const request = await getRequest(api)
-    const now = Date.now()
+    const canCache = response && app?.isOn && request.isOn && !request.isEdited
 
-    // Uses the time the call started. If the cache was cleared after that, the response may be old.
-    const keepResponse = response && app?.isOn && request.isOn && !request.isEdited
-    const saved = keepResponse ? { response, savedAt: request.calledAt } : {}
+    const answeredRequest = { ...request, status }
 
-    await saveRequest({ ...request, status, calledAt: now, ...saved })
+    // Uses the time of the call, not of the answer.
+    // If a POST clears the cache in between, this response may be old and is not used.
+    if (canCache) {
+      answeredRequest.response = response
+      answeredRequest.refreshedAt = request.calledAt
+    }
+
+    await saveRequest(answeredRequest)
   },
 
-  // The server's response counts as expired after this, so a request turned back on starts fresh.
+  // Makes the cache expire too, so a request turned back on starts fresh.
   async toggleRequest(api: Api) {
     const request = await getRequest(api)
-    await saveRequest({ ...request, isOn: !request.isOn, savedAt: 0 })
+    await saveRequest({ ...request, isOn: !request.isOn, refreshedAt: 0 })
   },
 
   // A GET request can always be switched on. Any other method needs a response written by the user first.
@@ -161,13 +173,17 @@ async function saveRequest(request: AppRequest) {
 
 // A new GET request is switched on. Any other method is switched off until the user writes a response for it.
 function newRequest(api: Api): AppRequest {
-  return { ...api, status: 0, calledAt: 0, isOn: isGet(api), isEdited: false, savedAt: 0 }
+  return { ...api, status: 0, calledAt: 0, isOn: isGet(api), isEdited: false, refreshedAt: 0 }
 }
 
 function isGet({ method }: Api) {
   return method === 'GET'
 }
 
-function isFresh({ savedAt }: AppRequest, { clearedAt }: App, cacheMinutes: number) {
-  return savedAt > clearedAt && Date.now() - savedAt < cacheMinutes * 60 * 1000
+// An expired cache is not used. The next call goes to the server and refreshes it.
+function isCacheExpired({ refreshedAt }: AppRequest, { clearedAt }: App, cacheMinutes: number) {
+  const isCleared = refreshedAt < clearedAt
+  const isTooOld = Date.now() - refreshedAt >= cacheMinutes * 60 * 1000
+
+  return isCleared || isTooOld
 }

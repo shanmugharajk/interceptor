@@ -1,4 +1,4 @@
-type MessageName = 'getResponse' | 'saveResponse' | 'clearResponses'
+type MessageName = 'saveCall' | 'getResponse' | 'saveResponse' | 'clearResponses'
 
 const TO_EXTENSION = 'interceptor:to-extension'
 const TO_PAGE = 'interceptor:to-page'

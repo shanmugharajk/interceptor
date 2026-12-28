@@ -8,6 +8,7 @@ export default defineContentScript({
   main() {
     store.addApp(location.origin)
 
+    onMessage('saveCall', store.saveCall)
     onMessage('getResponse', store.getResponse)
     onMessage('saveResponse', store.saveResponse)
     onMessage('clearResponses', store.clearResponses)
