@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('../..');
 
 /* The parts of a select: its open list and its arrow. */
 @custom-variant picker (&::picker(select));

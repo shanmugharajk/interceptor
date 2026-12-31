@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Interceptor — Test API responses on localhost</title>
+    <meta
+      name="description"
+      content="Cache GET requests and change API responses in Chrome. Test slow, empty and error states on localhost."
+    />
+    <link rel="icon" href="/interceptor.svg" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/site.css" />
+    <script src="/theme.js"></script>
+    <script type="module" src="/demo.js"></script>
+  </head>
+  <body>
+    <header class="flex items-center justify-between">
+      <a class="brand flex items-center gap-2" href="#"
+        ><img width="25" height="25" src="/interceptor.svg" alt="" />Interceptor</a
+      >
+      <nav class="flex items-center gap-6">
+        <a href="#features" class="hidden min-[375px]:block">Features</a>
+        <a href="#notes" class="hidden sm:block">FAQ</a>
+        <a
+          class="github flex items-center"
+          href="https://github.com/shanmugharajk/interceptor"
+          aria-label="Star Interceptor on GitHub"
+        >
+          <svg viewBox="0 0 24 24" width="17" fill="currentColor" aria-hidden="true">
+            <path
+              id="github-icon"
+              d="M12 1a11 11 0 0 0-3.5 21.43c.54.08.73-.2.73-.52v-2.05c-3.23.7-3.92-1.35-3.92-1.35-.5-1.28-1.21-1.62-1.21-1.62-.97-.68.08-.66.08-.66 1.09.09 1.66 1.14 1.66 1.14.97 1.66 2.54 1.18 3.43.9.09-.7.39-1.22.73-1.51-2.55-.29-5.19-1.23-5.19-5.57 0-1.21.4-2.21 1.16-3.02-.12-.31-.51-1.51.12-3.09 0 0 .93-.29 3.17 1.15a11.2 11.2 0 0 1 5.48 0c2.24-1.44 3.17-1.15 3.17-1.15.63 1.58.24 2.78.12 3.09.76.81 1.16 1.81 1.16 3.02 0 4.34-2.64 5.28-5.19 5.57.45.39.77 1.11.77 2.18v2.97c0 .32.19.6.73.52A11 11 0 0 0 12 1Z"
+            />
+          </svg>
+          <svg
+            viewBox="0 0 16 16"
+            width="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              id="star-icon"
+              d="m8 1 2.1 4.35 4.8.7-3.45 3.37.82 4.78L8 11.94 3.73 14.2l.82-4.78L1.1 6.05l4.8-.7Z"
+            />
+          </svg>
+          Star
+        </a>
+        <button id="theme" aria-label="Switch color theme" title="Switch color theme">
+          <svg
+            viewBox="0 0 24 24"
+            width="16"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+          >
+            <path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+            </g>
+          </svg>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="hero mx-auto text-center">
+        <p class="eyebrow flex items-center justify-center gap-2">
+          <svg width="16" viewBox="0 0 32 32" aria-hidden="true">
+            <path fill="#e54539" d="M2.14 8A16 16 0 0 1 30 8.3H16L9 20Z" />
+            <path fill="#efb52d" d="M30 8.3A16 16 0 0 1 16 32l7-12-7-11.7Z" />
+            <path fill="#25995a" d="M16 32A16 16 0 0 1 2.14 8L9 20h14Z" />
+            <circle cx="16" cy="16" r="7" stroke="white" stroke-width="2" fill="#3985ef" />
+          </svg>
+          Chrome extension for localhost
+        </p>
+        <h1>Cache and override <em>API responses.</em></h1>
+        <p class="intro mx-auto">
+          Reuse the last GET response or write your own for any request. Test slow, empty and error states without
+          changing your backend.
+        </p>
+      </section>
+      <section class="demo mx-auto" aria-label="Interactive example">
+        <div class="choices flex" role="group" aria-label="Try a response">
+          <button aria-pressed="true" data-state="success">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="m5 8 2 2 4-4" />
+            </svg>
+            Success
+          </button>
+          <button aria-pressed="false" data-state="empty">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="M5 8h6" />
+            </svg>
+            Empty
+          </button>
+          <button aria-pressed="false" data-state="slow">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="M8 4v4l2.5 1.5" />
+            </svg>
+            Slow
+          </button>
+          <button aria-pressed="false" data-state="error">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6.5" />
+              <path d="m6 6 4 4m0-4-4 4" />
+            </svg>
+            Error
+          </button>
+        </div>
+        <div class="window grid md:grid-cols-2" aria-live="polite">
+          <div class="response">
+            <div class="bar flex items-center gap-3">
+              <strong class="text-accent">GET</strong> /api/orders <span class="ml-auto" id="status">200 OK</span>
+            </div>
+            <pre id="success"><code>{
+  <b>"orders"</b>: [
+    {
+      <b>"id"</b>: <span>1042</span>,
+      <b>"item"</b>: <span>"Studio headphones"</span>,
+      <b>"status"</b>: <span>"Shipped"</span>
+    }
+  ]
+}</code></pre>
+            <pre id="empty" hidden><code>{
+  <b>"orders"</b>: []
+}</code></pre>
+            <pre id="error" hidden><code>{
+  <b>"error"</b>: <span>"Internal server error"</span>
+}</code></pre>
+          </div>
+          <div class="preview">
+            <div class="bar relative flex items-center justify-center">
+              <span class="dots absolute left-6" aria-hidden="true"></span>localhost:3000
+            </div>
+            <div class="app flex flex-col justify-center">
+              <h2>Your orders</h2>
+              <div id="order" class="flex items-center gap-4">
+                <img width="56" height="56" src="/headphones.svg" alt="" />
+                <div>
+                  <strong>Studio headphones</strong>
+                  <p>Order #1042</p>
+                </div>
+                <span class="ml-auto">Shipped</span>
+              </div>
+              <p id="message" hidden></p>
+            </div>
+          </div>
+        </div>
+        <p id="explanation" aria-live="polite"></p>
+      </section>
+
+      <section class="details mx-auto" id="features">
+        <h2>What you can do</h2>
+        <ul class="grid gap-x-12 md:grid-cols-2">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2m4 0h12M3 12h2m4 0h8M3 18h2m4 0h10" /></svg>
+            <h3>See what your app calls</h3>
+            <p>
+              Open Interceptor to see each request, its latest status and when it ran. Even if the server is down, you
+              can still find the call and give it a response.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3.5 10a9 9 0 1 1 1 7M12 7v5l4 2" /></svg>
+            <h3>Reuse a real response</h3>
+            <p>
+              Turn on Interceptor for your app. The first GET goes to the server. Chrome answers repeats for three
+              minutes by default, even if you stop the server.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="6" width="20" height="12" rx="6" />
+              <circle cx="15.5" cy="12" r="3" fill="currentColor" stroke="none" />
+            </svg>
+            <h3>Take over just one request</h3>
+            <p>
+              Leave the app switch off and save a response for <code>GET /api/orders</code>. Interceptor answers that
+              call. The rest of your app keeps talking to the server.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 7h5m4 0h9M3 17h10m4 0h4" />
+              <circle cx="10" cy="7" r="2.5" />
+              <circle cx="15" cy="17" r="2.5" />
+            </svg>
+            <h3>Test the cases you rarely see</h3>
+            <p>
+              Edit the status, delay or JSON for any method. Return an empty list for a new customer, or make checkout
+              fail with a 500 to check your retry button.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M8 3H6Q4 3 4 6v3q0 3-2 3 2 0 2 3v3q0 3 2 3h2M16 3h2q2 0 2 3v3q0 3 2 3-2 0-2 3v3q0 3-2 3h-2M9 12h6m-3-3v6"
+              />
+            </svg>
+            <h3>Build before the API exists</h3>
+            <p>
+              Waiting for the returns endpoint? Choose <strong>New API</strong>, enter
+              <code>POST /api/returns</code> and write the JSON your confirmation screen needs.
+            </p>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0" />
+              <ellipse cx="12" cy="6" rx="8" ry="3" />
+            </svg>
+            <h3>Clear the cache, keep your edits</h3>
+            <p>
+              Click <strong>Clear cache</strong> to remove old requests and saved GET responses for one app. Your custom
+              responses and the requests you switched individually stay in the list.
+            </p>
+          </li>
+        </ul>
+      </section>
+
+      <section class="details mx-auto" id="notes">
+        <h2>Good to know</h2>
+        <details>
+          <summary>Where does Interceptor work?</summary>
+          <p>
+            On <code>http://localhost</code>, with fetch and XHR calls made by the page. Each port has its own request
+            list and responses. Refresh your app once after installing or updating the extension.
+          </p>
+        </details>
+        <details>
+          <summary>What gets cached, and for how long?</summary>
+          <p>
+            Only successful GET responses containing JSON. Errors and other files come from the server. Choose 1, 3, 5,
+            15, 30 or 60 minutes for all apps. The new setting applies to existing entries immediately. Responses you
+            write never expire.
+          </p>
+        </details>
+        <details>
+          <summary>What happens when I change data?</summary>
+          <p>
+            When a POST, PUT, PATCH or DELETE reaches the server, Interceptor clears that app’s cached GETs. Your edits
+            stay. If Interceptor answers the write itself, the server and cache stay unchanged.
+          </p>
+        </details>
+        <details>
+          <summary>What if I switch users or languages?</summary>
+          <p>
+            Interceptor matches the method and full URL. Changing a query like <code>?page=2</code> gives you a separate
+            entry. Changing only the headers reuses the same one. Click <strong>Clear cache</strong> after switching
+            users or languages.
+          </p>
+        </details>
+        <details>
+          <summary>How do I go back to the server?</summary>
+          <p>
+            Switch off one request or the whole app. Interceptor clears the corresponding cache and keeps your edits for
+            later.
+          </p>
+        </details>
+        <details>
+          <summary>Why didn’t my edit take effect?</summary>
+          <p>
+            If your app made the request at the same moment you saved the response, it may have missed the edit. Save it
+            again and retry the request.
+          </p>
+        </details>
+        <details>
+          <summary>Where are my responses stored?</summary>
+          <p>Request history, cached responses and edits stay in Chrome’s local storage on your device.</p>
+        </details>
+      </section>
+    </main>
+    <footer class="flex items-center justify-between">
+      <span class="flex items-center gap-2"
+        ><img src="/interceptor.svg" width="22" height="22" alt="" />Interceptor<span class="hidden sm:inline"
+          >for Chrome</span
+        ></span
+      >
+      <div class="flex items-center gap-3 sm:gap-6">
+        <a
+          class="github flex items-center"
+          href="https://github.com/shanmugharajk/interceptor"
+          aria-label="Star Interceptor on GitHub"
+        >
+          <svg viewBox="0 0 24 24" width="17" fill="currentColor" aria-hidden="true">
+            <use href="#github-icon" />
+          </svg>
+          <svg
+            viewBox="0 0 16 16"
+            width="14"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.35"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <use href="#star-icon" />
+          </svg>
+          Star
+        </a>
+        <a href="#">Back to top ↑</a>
+      </div>
+    </footer>
+  </body>
+</html>

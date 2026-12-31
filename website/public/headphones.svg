@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="shell" x2="1" y2=".3"><stop stop-color="#774416"/><stop offset=".4" stop-color="#ffce72"/><stop offset=".8" stop-color="#d98c29"/><stop offset="1" stop-color="#82501e"/></linearGradient>
+    <linearGradient id="pad"><stop stop-color="#10141c"/><stop offset=".6" stop-color="#465264"/><stop offset="1" stop-color="#0d1017"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="14" fill="#ffedc7"/>
+  <g transform="rotate(-23 50 50)">
+    <path d="M17 61V49a33 33 0 0 1 66 0v12" fill="none" stroke="url(#shell)" stroke-width="9"/>
+    <path d="M16 50a34 34 0 0 1 68 0" fill="none" stroke="#fff1bf" stroke-width="2"/>
+    <g id="cup" transform="rotate(-12 24 66)">
+      <rect x="10" y="52" width="22" height="30" rx="10" fill="url(#shell)"/>
+      <rect x="23" y="48" width="14" height="38" rx="7" fill="url(#pad)"/>
+    </g>
+    <use href="#cup" transform="translate(100) scale(-1 1)"/>
+  </g>
+</svg>
