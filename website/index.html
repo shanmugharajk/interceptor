@@ -31,22 +31,21 @@
       crossorigin
     />
     <link rel="stylesheet" href="/site.css" />
-    <script src="/theme.js"></script>
-    <script type="module" src="/demo.js"></script>
+    <script>
+      document.documentElement.dataset.theme =
+        localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+    </script>
+    <script type="module" src="/site.js"></script>
   </head>
-  <body>
-    <header class="flex items-center justify-between">
-      <a class="brand flex items-center gap-2" href="#"
+  <body class="bg-paper text-ink text-[14.5px] antialiased">
+    <header class="shadow-hairline flex h-[62px] items-center justify-between px-[clamp(14px,3vw,56px)] md:h-[72px]">
+      <a class="flex items-center gap-2 text-[18px] font-semibold tracking-[-0.04em]" href="#"
         ><img width="25" height="25" src="/interceptor.svg" alt="" />Interceptor</a
       >
-      <nav class="flex items-center gap-6">
-        <a href="#features" class="hidden min-[375px]:block">Features</a>
-        <a href="#notes" class="hidden sm:block">FAQ</a>
-        <a
-          class="github flex items-center"
-          href="https://github.com/shanmugharajk/interceptor"
-          aria-label="Star Interceptor on GitHub"
-        >
+      <nav class="flex items-center gap-2 text-[13px] font-[480] min-[375px]:gap-[14px] md:gap-6">
+        <a href="#features" class="hidden hover:text-accent min-[375px]:block">Features</a>
+        <a href="#notes" class="hidden hover:text-accent sm:block">FAQ</a>
+        <a class="github" href="https://github.com/shanmugharajk/interceptor" aria-label="Star Interceptor on GitHub">
           <svg viewBox="0 0 24 24" width="17" fill="currentColor" aria-hidden="true">
             <path
               id="github-icon"
@@ -69,7 +68,12 @@
           </svg>
           Star
         </a>
-        <button id="theme" aria-label="Switch color theme" title="Switch color theme">
+        <button
+          id="theme"
+          class="bg-panel bg-sheen rounded-[9px] p-[9px] shadow-card hover:text-accent"
+          aria-label="Switch color theme"
+          title="Switch color theme"
+        >
           <svg
             viewBox="0 0 24 24"
             width="16"
@@ -78,8 +82,8 @@
             stroke-width="1.7"
             stroke-linecap="round"
           >
-            <path class="moon" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
-            <g class="sun">
+            <path class="dark:hidden" d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z" />
+            <g class="hidden dark:block">
               <circle cx="12" cy="12" r="4" />
               <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
             </g>
@@ -87,9 +91,9 @@
         </button>
       </nav>
     </header>
-    <main>
-      <section class="hero mx-auto text-center">
-        <p class="eyebrow flex items-center justify-center gap-2">
+    <main class="mx-auto w-[90%] max-w-[920px]">
+      <section class="pt-9 pb-7 text-center md:pt-14 md:pb-10">
+        <p class="flex items-center justify-center gap-2 text-[13px] leading-[normal] font-[480] text-muted">
           <svg width="16" viewBox="0 0 32 32" aria-hidden="true">
             <path fill="#e54539" d="M2.14 8A16 16 0 0 1 30 8.3H16L9 20Z" />
             <path fill="#efb52d" d="M30 8.3A16 16 0 0 1 16 32l7-12-7-11.7Z" />
@@ -98,36 +102,48 @@
           </svg>
           Chrome extension for localhost
         </p>
-        <h1>Cache and override <em>API responses.</em></h1>
-        <p class="intro mx-auto">
+        <h1
+          class="my-4 text-[clamp(28px,8.4vw,38px)] leading-[1.06] font-[550] tracking-[-0.052em] text-balance min-[721px]:text-[clamp(36px,4.6vw,50px)]"
+        >
+          Cache and override
+          <em class="font-serif font-[450] tracking-[-0.055em] text-accent max-[721px]:block">API responses.</em>
+        </h1>
+        <p
+          class="mx-auto max-w-[510px] text-[14px] leading-[1.55] tracking-[-0.01em] text-balance text-muted md:text-[15px]"
+        >
           Reuse the last GET response or write your own for any request. Test slow, empty and error states without
           changing your backend.
         </p>
       </section>
-      <section class="demo mx-auto" aria-label="Interactive example">
-        <div class="choices flex" role="group" aria-label="Try a response">
-          <button aria-pressed="true" data-state="success">
+      <section
+        id="demo"
+        data-state="success"
+        class="bg-chrome bg-sheen shadow-frame overflow-hidden rounded-[5px]"
+        aria-label="Interactive example"
+      >
+        <div class="flex w-full gap-1 p-1.5 md:w-1/2" role="group" aria-label="Try a response">
+          <button class="choice" aria-pressed="true" data-state="success">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6.5" />
               <path d="m5 8 2 2 4-4" />
             </svg>
             Success
           </button>
-          <button aria-pressed="false" data-state="empty">
+          <button class="choice" aria-pressed="false" data-state="empty">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6.5" />
               <path d="M5 8h6" />
             </svg>
             Empty
           </button>
-          <button aria-pressed="false" data-state="slow">
+          <button class="choice" aria-pressed="false" data-state="slow">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6.5" />
               <path d="M8 4v4l2.5 1.5" />
             </svg>
             Slow
           </button>
-          <button aria-pressed="false" data-state="error">
+          <button class="choice" aria-pressed="false" data-state="error">
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6.5" />
               <path d="m6 6 4 4m0-4-4 4" />
@@ -135,51 +151,84 @@
             Error
           </button>
         </div>
-        <div class="window grid md:grid-cols-2" aria-live="polite">
-          <div class="response">
-            <div class="bar flex items-center gap-3">
-              <strong class="text-accent">GET</strong> /api/orders <span class="ml-auto" id="status">200 OK</span>
+        <div class="grid md:grid-cols-2" aria-live="polite">
+          <div class="bg-panel">
+            <div
+              class="bg-bar flex h-[43px] items-center gap-3 px-4 font-mono text-[12px] leading-[normal] md:h-[44px] md:px-5"
+            >
+              <strong class="text-accent">GET</strong> /api/orders
+              <span
+                id="status"
+                class="text-response ml-auto flex items-center gap-[7px] before:size-[7px] before:rounded-full before:bg-current"
+                >200 OK</span
+              >
             </div>
-            <pre id="success"><code>{
+            <pre id="success" class="demo-code"><code>{
   <b>"orders"</b>: [
     {
-      <b>"id"</b>: <span>1042</span>,
-      <b>"item"</b>: <span>"Studio headphones"</span>,
-      <b>"status"</b>: <span>"Shipped"</span>
+      <b>"id"</b>: <span class="text-num">1042</span>,
+      <b>"item"</b>: <span class="text-success">"Studio headphones"</span>,
+      <b>"status"</b>: <span class="text-success">"Shipped"</span>
     }
   ]
 }</code></pre>
-            <pre id="empty" hidden><code>{
+            <pre id="empty" class="demo-code" hidden><code>{
   <b>"orders"</b>: []
 }</code></pre>
-            <pre id="error" hidden><code>{
-  <b>"error"</b>: <span>"Internal server error"</span>
+            <pre id="error" class="demo-code" hidden><code>{
+  <b>"error"</b>: <span class="text-success">"Internal server error"</span>
 }</code></pre>
           </div>
-          <div class="preview">
-            <div class="bar relative flex items-center justify-center">
-              <span class="dots absolute left-6" aria-hidden="true"></span>localhost:3000
+          <div class="bg-preview">
+            <div
+              class="bg-bar relative flex h-[43px] items-center justify-center px-4 font-mono text-[12px] leading-[normal] text-muted md:h-[44px] md:px-5"
+            >
+              <span
+                class="absolute left-6 size-2 rounded-full bg-line shadow-[13px_0_var(--color-line),26px_0_var(--color-line)]"
+                aria-hidden="true"
+              ></span
+              >localhost:3000
             </div>
-            <div class="app flex flex-col justify-center">
-              <h2>Your orders</h2>
-              <div id="order" class="flex items-center gap-4">
-                <img width="56" height="56" src="/headphones.svg" alt="" />
+            <div class="flex min-h-[176px] flex-col justify-center p-[18px] md:min-h-[216px] md:px-[8%] md:py-0">
+              <h2 class="mb-2.5 text-[18px] font-[580] tracking-[-0.035em]">Your orders</h2>
+              <div
+                id="order"
+                class="bg-panel bg-sheen flex min-h-[80px] items-center gap-2.5 rounded-[9px] p-2.5 text-[13px] shadow-card md:min-h-[86px] md:gap-4 md:p-[14px]"
+              >
+                <img class="size-12 md:size-14" width="56" height="56" src="/headphones.svg" alt="" />
                 <div>
-                  <strong>Studio headphones</strong>
-                  <p>Order #1042</p>
+                  <strong class="font-[550] tracking-[-0.015em]">Studio headphones</strong>
+                  <p class="text-muted">Order #1042</p>
                 </div>
-                <span class="ml-auto">Shipped</span>
+                <span class="bg-badge ml-auto rounded-[20px] px-2 py-[3px] text-[11px] text-success">Shipped</span>
               </div>
-              <p id="message" hidden></p>
+              <p
+                id="message"
+                hidden
+                class="bg-panel bg-sheen min-h-[80px] content-center rounded-[9px] p-[14px] text-center text-[13px] text-muted shadow-card md:min-h-[86px]"
+              >
+                <span
+                  id="spinner"
+                  hidden
+                  class="mr-2 inline-block size-[14px] animate-spin rounded-full border-2 border-line border-t-accent"
+                ></span
+                ><span id="message-text"></span>
+              </p>
             </div>
           </div>
         </div>
-        <p id="explanation" aria-live="polite"></p>
+        <p
+          id="explanation"
+          class="min-h-[5em] px-4 py-[11px] text-[13px] leading-[1.6] text-muted md:min-h-[calc(1lh+24px)] md:px-5 md:py-3"
+          aria-live="polite"
+        ></p>
       </section>
 
-      <section class="details mx-auto" id="features">
-        <h2>What you can do</h2>
-        <ul class="grid gap-x-12 md:grid-cols-2">
+      <section class="my-[46px] scroll-mt-8 md:my-[68px]" id="features">
+        <h2 class="mb-[22px] text-[26px] leading-[1.2] font-[530] tracking-[-0.045em] md:text-[30px]">
+          What you can do
+        </h2>
+        <ul class="features grid gap-x-12 md:grid-cols-2">
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2m4 0h12M3 12h2m4 0h8M3 18h2m4 0h10" /></svg>
             <h3>See what your app calls</h3>
@@ -245,16 +294,16 @@
         </ul>
       </section>
 
-      <section class="details mx-auto" id="notes">
-        <h2>Good to know</h2>
-        <details>
+      <section class="my-[46px] scroll-mt-8 md:my-[68px]" id="notes">
+        <h2 class="mb-[22px] text-[26px] leading-[1.2] font-[530] tracking-[-0.045em] md:text-[30px]">Good to know</h2>
+        <details class="faq">
           <summary>Where does Interceptor work?</summary>
           <p>
             On <code>http://localhost</code>, with fetch and XHR calls made by the page. Each port has its own request
             list and responses. Refresh your app once after installing or updating the extension.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>What gets cached, and for how long?</summary>
           <p>
             Only successful GET responses containing JSON. Errors and other files come from the server. Choose 1, 3, 5,
@@ -262,14 +311,14 @@
             write never expire.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>What happens when I change data?</summary>
           <p>
             When a POST, PUT, PATCH or DELETE reaches the server, Interceptor clears that app’s cached GETs. Your edits
             stay. If Interceptor answers the write itself, the server and cache stay unchanged.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>What if I switch users or languages?</summary>
           <p>
             Interceptor matches the method and full URL. Changing a query like <code>?page=2</code> gives you a separate
@@ -277,38 +326,36 @@
             users or languages.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>How do I go back to the server?</summary>
           <p>
             Switch off one request or the whole app. Interceptor clears the corresponding cache and keeps your edits for
             later.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>Why didn’t my edit take effect?</summary>
           <p>
             If your app made the request at the same moment you saved the response, it may have missed the edit. Save it
             again and retry the request.
           </p>
         </details>
-        <details>
+        <details class="faq">
           <summary>Where are my responses stored?</summary>
           <p>Request history, cached responses and edits stay in Chrome’s local storage on your device.</p>
         </details>
       </section>
     </main>
-    <footer class="flex items-center justify-between">
+    <footer
+      class="shadow-hairline flex h-[62px] items-center justify-between px-[clamp(14px,3vw,56px)] text-[12px] font-[480] text-muted min-[375px]:text-[13px] md:h-[72px]"
+    >
       <span class="flex items-center gap-2"
         ><img src="/interceptor.svg" width="22" height="22" alt="" />Interceptor<span class="hidden sm:inline"
           >for Chrome</span
         ></span
       >
       <div class="flex items-center gap-3 sm:gap-6">
-        <a
-          class="github flex items-center"
-          href="https://github.com/shanmugharajk/interceptor"
-          aria-label="Star Interceptor on GitHub"
-        >
+        <a class="github" href="https://github.com/shanmugharajk/interceptor" aria-label="Star Interceptor on GitHub">
           <svg viewBox="0 0 24 24" width="17" fill="currentColor" aria-hidden="true">
             <use href="#github-icon" />
           </svg>
@@ -325,7 +372,7 @@
           </svg>
           Star
         </a>
-        <a href="#">Back to top ↑</a>
+        <a class="hover:text-accent" href="#">Back to top ↑</a>
       </div>
     </footer>
   </body>
